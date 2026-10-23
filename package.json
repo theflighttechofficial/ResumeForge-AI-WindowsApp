@@ -1,0 +1,34 @@
+{
+  "name": "resumeforge-ai",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ResumeForge AI \u2014 offline-first ATS resume engineer for Windows with a local AI (Ollama).",
+  "workspaces": [
+    "shared",
+    "server",
+    "client",
+    "desktop"
+  ],
+  "scripts": {
+    "predev": "node scripts/check-node.mjs",
+    "dev": "concurrently -n core,ui -c blue,magenta \"npm:dev -w server\" \"npm:dev -w client\"",
+    "dev:desktop": "npm run start -w desktop",
+    "build": "npm run build -w desktop",
+    "dist:win": "npm run dist:win -w desktop",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client && npm run typecheck -w desktop",
+    "test": "npm run test -w shared && npm run test -w server && npm run test -w client",
+    "e2e": "npm run build -w client && node e2e/smoke.mjs",
+    "icons": "python3 scripts/make-icons.py",
+    "e2e:web": "npm run build -w client && node e2e/web-smoke.mjs",
+    "build:web": "npm run build -w client && npm run build -w server",
+    "start:web": "RF_EDITION=web node server/dist/index.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.9.3",
+    "tsx": "^4.20.5"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
+}

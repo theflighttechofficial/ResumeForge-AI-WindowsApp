@@ -1,0 +1,361 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, 'Inter', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, 'Inter', Roboto, Arial, sans-serif;
+  --font-mono: 'Cascadia Code', 'Cascadia Mono', Consolas, ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-subtle: var(--subtle);
+  --color-chart: var(--chart);
+  --color-layer: var(--layer);
+  --color-app: var(--app-bg);
+  --color-stroke-strong: var(--stroke-strong);
+
+  /* Fluent: controls 4px, cards and flyouts 8px */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 7px;
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
+
+  --shadow-flyout: 0 8px 16px rgba(0, 0, 0, 0.14), 0 0 2px rgba(0, 0, 0, 0.1);
+  --shadow-dialog: 0 32px 64px rgba(0, 0, 0, 0.19), 0 2px 21px rgba(0, 0, 0, 0.15);
+  --shadow-card: 0 2px 4px rgba(0, 0, 0, 0.04);
+  --ease-fluent: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --ease-fluent-out: cubic-bezier(0, 0, 0, 1);
+}
+
+/*
+ * Windows 11 Fluent design tokens. The accent comes from Windows (the desktop app
+ * passes the system accent colour as --sys-accent); #0078d4 is the Windows default.
+ */
+:root {
+  --sys-accent: #0078d4;
+  --app-bg: #f3f3f3;
+  --layer: #f9f9f9;
+  --background: #ffffff;
+  --foreground: #1a1a1a;
+  --card: #fdfdfd;
+  --card-foreground: #1a1a1a;
+  --popover: #f9f9f9;
+  --popover-foreground: #1a1a1a;
+  --primary: color-mix(in oklab, var(--sys-accent) 80%, black);
+  --primary-foreground: #ffffff;
+  --secondary: #fbfbfb;
+  --secondary-foreground: #1a1a1a;
+  --muted: rgba(0, 0, 0, 0.0373);
+  --muted-foreground: #5d5d5d;
+  --accent: color-mix(in oklab, var(--sys-accent) 11%, white);
+  --accent-foreground: color-mix(in oklab, var(--sys-accent) 70%, black);
+  --border: rgba(0, 0, 0, 0.0803);
+  --stroke-strong: rgba(0, 0, 0, 0.1622);
+  --input: rgba(0, 0, 0, 0.0803);
+  --input-bottom: rgba(0, 0, 0, 0.4458);
+  --control-hover: #f9f9f9;
+  --control-pressed: #f5f5f5;
+  --ring: #1a1a1a;
+  --destructive: #c42b1c;
+  --success: #0f7b0f;
+  --warning: #9d5d00;
+  --danger: #c42b1c;
+  --info: color-mix(in oklab, var(--sys-accent) 80%, black);
+  --subtle: #fafafa;
+  --chart: color-mix(in oklab, var(--sys-accent) 80%, black);
+  --nav-selected: rgba(0, 0, 0, 0.0373);
+  --nav-hover: rgba(0, 0, 0, 0.0241);
+  --scrim: rgba(0, 0, 0, 0.3);
+  color-scheme: light;
+}
+
+.dark {
+  --app-bg: #202020;
+  --layer: #272727;
+  --background: #2d2d2d;
+  --foreground: #ffffff;
+  --card: #2b2b2b;
+  --card-foreground: #ffffff;
+  --popover: #2c2c2c;
+  --popover-foreground: #ffffff;
+  --primary: color-mix(in oklab, var(--sys-accent) 48%, white);
+  --primary-foreground: #000000;
+  --secondary: #343434;
+  --secondary-foreground: #ffffff;
+  --muted: rgba(255, 255, 255, 0.0605);
+  --muted-foreground: #cfcfcf;
+  --accent: color-mix(in oklab, var(--sys-accent) 22%, #2b2b2b);
+  --accent-foreground: color-mix(in oklab, var(--sys-accent) 40%, white);
+  --border: rgba(255, 255, 255, 0.0837);
+  --stroke-strong: rgba(255, 255, 255, 0.1395);
+  --input: rgba(255, 255, 255, 0.0698);
+  --input-bottom: rgba(255, 255, 255, 0.5442);
+  --control-hover: #323232;
+  --control-pressed: #272727;
+  --ring: #ffffff;
+  --destructive: #ff99a4;
+  --success: #6ccb5f;
+  --warning: #fce100;
+  --danger: #ff99a4;
+  --info: color-mix(in oklab, var(--sys-accent) 48%, white);
+  --subtle: #1c1c1c;
+  --chart: color-mix(in oklab, var(--sys-accent) 48%, white);
+  --nav-selected: rgba(255, 255, 255, 0.0605);
+  --nav-hover: rgba(255, 255, 255, 0.0419);
+  --scrim: rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+/* Windows 11 Mica: the window material shows through the frame; content sits on a translucent layer. */
+html[data-mica] {
+  --app-bg: transparent;
+  --layer: rgba(255, 255, 255, 0.5);
+}
+html[data-mica].dark {
+  --layer: rgba(58, 58, 58, 0.3);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html,
+  body {
+    background: var(--app-bg);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  html:not([data-mica]) body {
+    /* without Mica: a soft tint of the accent, like the Windows material */
+    background:
+      radial-gradient(1200px 600px at 0% 0%, color-mix(in oklab, var(--sys-accent) 7%, transparent), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, color-mix(in oklab, var(--sys-accent) 4%, transparent), transparent 60%),
+      var(--app-bg);
+    background-attachment: fixed;
+  }
+  h1, h2, .font-display {
+    font-family: var(--font-display);
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-primary) 30%, transparent);
+  }
+  /* grid items never overflow their track because of intrinsic min-content (inputs, long words) */
+  .grid > * {
+    min-width: 0;
+  }
+  /* Fluent focus: 2px outer stroke in the text colour */
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 1px;
+    border-radius: 4px;
+  }
+  /* Windows-style thin scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--color-foreground) 28%, transparent) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 4px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+    background-color: color-mix(in oklab, var(--color-foreground) 26%, transparent);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    border-width: 3px;
+    background-color: color-mix(in oklab, var(--color-foreground) 42%, transparent);
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  button,
+  [role='button'],
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* theme switch: cross-fade colours for a moment */
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.2s ease, fill 0.3s ease !important;
+}
+
+/* Title bar drag regions (desktop app) */
+.app-drag {
+  app-region: drag;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.app-no-drag {
+  app-region: no-drag;
+  -webkit-app-region: no-drag;
+}
+
+@keyframes fluent-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fluent-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fluent-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fluent-flyout {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes rf-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(4vmax, -3vmax, 0) scale(1.08); }
+  66% { transform: translate3d(-3vmax, 2vmax, 0) scale(0.95); }
+}
+.rf-bloom { animation: rf-drift 28s ease-in-out infinite; }
+.rf-bloom-2 { animation: rf-drift 34s ease-in-out infinite reverse; }
+.rf-bloom-3 { animation: rf-drift 40s ease-in-out -12s infinite; }
+
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@layer utilities {
+  .bg-grid {
+    background-image: linear-gradient(to right, color-mix(in oklab, var(--color-border) 55%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in oklab, var(--color-border) 55%, transparent) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+  .animate-enter {
+    animation: fluent-enter 0.42s var(--ease-fluent) both;
+  }
+  .animate-fade {
+    animation: fluent-fade 0.2s var(--ease-fluent-out) both;
+  }
+  .animate-pop {
+    animation: fluent-pop 0.25s var(--ease-fluent) both;
+  }
+  .animate-flyout {
+    animation: fluent-flyout 0.2s var(--ease-fluent) both;
+  }
+  /* acrylic: translucent, blurred surface for flyouts and the title bar search */
+  .acrylic {
+    background: color-mix(in oklab, var(--color-popover) 86%, transparent);
+    backdrop-filter: blur(30px) saturate(125%);
+  }
+  .shimmer {
+    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--color-foreground) 7%, transparent), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+  .stagger > * {
+    animation: fluent-enter 0.45s var(--ease-fluent) both;
+  }
+  .stagger > *:nth-child(2) { animation-delay: 30ms; }
+  .stagger > *:nth-child(3) { animation-delay: 60ms; }
+  .stagger > *:nth-child(4) { animation-delay: 90ms; }
+  .stagger > *:nth-child(5) { animation-delay: 120ms; }
+  .stagger > *:nth-child(6) { animation-delay: 150ms; }
+  .stagger > *:nth-child(n + 7) { animation-delay: 180ms; }
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* Resume paper — always light, regardless of app theme (it's a document). */
+.resume-paper {
+  background: #ffffff;
+  color: #111111;
+  color-scheme: light;
+}
+.resume-paper ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .resume-print,
+  .resume-print * {
+    visibility: visible;
+  }
+  .resume-print {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

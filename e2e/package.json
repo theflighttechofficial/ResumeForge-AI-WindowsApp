@@ -1,0 +1,13 @@
+{
+  "name": "@resumeforge/e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser end-to-end tests of the desktop UI and the web edition against the real core. Not part of the npm workspaces so CI can opt in.",
+  "scripts": {
+    "setup": "npx playwright install chromium",
+    "test": "node smoke.mjs && node web-smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.55.0"
+  }
+}

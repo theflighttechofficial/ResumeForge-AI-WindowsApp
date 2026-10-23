@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+**/dist
+desktop/renderer
+desktop/release
+e2e
+docs
+.git
+.github
+*.log
+.data
+server/test/fixtures

@@ -1,0 +1,38 @@
+{
+  "name": "@resumeforge/desktop",
+  "productName": "ResumeForge AI",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline-first ATS resume engineer with a local AI (Ollama).",
+  "author": "ResumeForge AI",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "dist/main.mjs",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc --noEmit",
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
+    "dist:dir": "npm run build && electron-builder --dir --publish never"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "docx": "^9.5.1",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "jszip": "^3.10.1",
+    "mammoth": "^1.11.0",
+    "multer": "^2.0.2",
+    "pdfjs-dist": "4.10.38",
+    "pdfkit": "^0.17.2",
+    "sql.js": "^1.14.2",
+    "zod": "^3.25.76",
+    "zod-to-json-schema": "^3.25.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "electron": "43.7.9",
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.25.10"
+  }
+}

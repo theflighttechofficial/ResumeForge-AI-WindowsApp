@@ -1,0 +1,32 @@
+name: Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Build installer
+        run: npm run dist:win
+        env:
+          # unsigned build; set CSC_LINK / CSC_KEY_PASSWORD secrets to sign
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ResumeForgeAI-Setup
+          path: desktop/release/ResumeForgeAI-Setup.exe
+          if-no-files-found: error

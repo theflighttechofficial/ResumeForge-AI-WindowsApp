@@ -1,0 +1,17 @@
+# One-click deploy of the ResumeForge web edition on Render (https://render.com).
+# You will be asked for RF_ACCESS_CODE; set GEMINI_API_KEY here or enter it in Settings → AI.
+services:
+  - type: web
+    name: resumeforge
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/session
+    envVars:
+      - key: RF_ACCESS_CODE
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+    disk:
+      name: resumeforge-data
+      mountPath: /data
+      sizeGB: 1

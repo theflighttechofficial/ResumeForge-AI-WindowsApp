@@ -1,0 +1,80 @@
+# Dependencies
+node_modules/
+*/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Build outputs and distributions
+dist/
+*/dist/
+build/
+*/build/
+out/
+*/out/
+desktop/renderer/
+desktop/release/
+*.tsbuildinfo
+
+# Local and test database / data directories
+.data/
+server/.data/
+data/
+*.sqlite
+*.sqlite-journal
+*.sqlite.bak
+*.db
+accounts.json
+*.secret-key
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.cert
+
+# Test, coverage & report artifacts
+coverage/
+*/coverage/
+.nyc_output/
+e2e/screenshots/
+e2e/test-results/
+playwright-report/
+blob-report/
+
+# Logs & diagnostic dumps
+logs/
+*.log
+npm-debug.log*
+
+# Operating System files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+[Dd]esktop.ini
+
+# IDE & Editor settings
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+
+# Temporary files & caches
+.cache/
+.parcel-cache/
+.turbo/
+tmp/
+temp/

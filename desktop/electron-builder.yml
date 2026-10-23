@@ -1,0 +1,40 @@
+# Windows installer for ResumeForge AI.
+# Build on Windows (or GitHub Actions windows-latest):  npm run dist:win  (from the repository root)
+appId: ai.resumeforge.desktop
+productName: ResumeForge AI
+copyright: Copyright © ResumeForge AI
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - renderer/**
+  - package.json
+  - "!**/*.map"
+# No native modules: SQLite runs as WebAssembly (sql.js), so nothing needs rebuilding for Electron.
+npmRebuild: false
+nodeGypRebuild: false
+asar: true
+extraMetadata:
+  main: dist/main.mjs
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+  artifactName: ResumeForgeAI-Setup.${ext}
+  # Unsigned by default. To sign, set CSC_LINK / CSC_KEY_PASSWORD (see docs/DESKTOP.md).
+  signAndEditExecutable: true
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: ResumeForge AI
+  uninstallDisplayName: ResumeForge AI
+  # Keep the user's resumes when uninstalling unless they delete them in the Privacy Center first.
+  deleteAppDataOnUninstall: false
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+publish: null
