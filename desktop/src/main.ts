@@ -54,8 +54,40 @@ const savedPaths = new Set<string>();
 // Data folder: %APPDATA%\ResumeForge AI\  (data\database.sqlite, data\resumes, data\exports, logs)
 // ---------------------------------------------------------------------------
 const dataDir = () => app.getPath('userData');
-/** Default Save folder: the signed-in account's own exports folder. */
+
+// ---------------------------------------------------------------------------
+// Microsoft Store (MSIX) build. Windows redirects the package's AppData writes to
+// %LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalCache\…; the app itself keeps using the
+// normal paths, but Explorer runs outside the package and only sees the real location.
+// ---------------------------------------------------------------------------
+const isStore = process.windowsStore === true;
+/** %LOCALAPPDATA%\Packages\<PackageFamilyName>, derived from the install folder
+ *  (…\WindowsApps\<Name>_<Version>_<Arch>_<ResourceId>_<PublisherId>\app\…). */
+function packageDataRoot(): string | null {
+  const local = process.env.LOCALAPPDATA;
+  const parts = process.execPath.split(path.sep);
+  const i = parts.findIndex((s) => s.toLowerCase() === 'windowsapps');
+  const fields = i >= 0 ? (parts[i + 1] ?? '').split('_') : [];
+  return local && fields.length === 5 && fields[0] && fields[4] ? path.join(local, 'Packages', `${fields[0]}_${fields[4]}`) : null;
+}
+/** The on-disk location of an AppData path as Explorer sees it (unchanged outside MSIX). */
+function onDiskPath(p: string): string {
+  if (!isStore) return p;
+  const root = packageDataRoot();
+  if (!root) return p;
+  const map: Array<[string, string]> = [[app.getPath('appData'), 'Roaming'], [process.env.LOCALAPPDATA ?? '', 'Local']];
+  for (const [base, name] of map) {
+    const rel = base ? path.relative(base, p) : '';
+    if (!base || rel.startsWith('..') || path.isAbsolute(rel)) continue;
+    const real = path.join(root, 'LocalCache', name, rel);
+    return existsSync(real) ? real : p;
+  }
+  return p;
+}
+/** Default Save folder: the signed-in account's own exports folder. Under MSIX that folder
+ *  would be inside the package (hidden from Explorer, deleted on uninstall), so use Documents. */
 const exportsDir = () => {
+  if (isStore) return path.join(app.getPath('documents'), 'ResumeForge AI', 'Exports');
   const id = activeAccountId();
   return id ? accountPaths(id).exports : path.join(dataDir(), 'data', 'exports');
 };
@@ -129,12 +161,12 @@ function registerIpc() {
   });
 
   ipcMain.handle('rf:open-data-folder', async () => {
-    await shell.openPath(dataDir());
+    await shell.openPath(onDiskPath(dataDir()));
   });
 
   ipcMain.handle('rf:show-item', async (_e, p: string) => {
     // only files the user saved through the Save dialog in this session
-    if (typeof p === 'string' && savedPaths.has(p)) shell.showItemInFolder(p);
+    if (typeof p === 'string' && savedPaths.has(p)) shell.showItemInFolder(onDiskPath(p));
   });
 
   // the app's light/dark theme: Mica tint and caption-button colours follow it
@@ -172,7 +204,7 @@ function createWindow(apiBase: string, token: string) {
       webSecurity: true,
       spellcheck: true,
       devTools: isDev,
-      additionalArguments: [`--rf-api=${apiBase}`, `--rf-token=${token}`, `--rf-version=${app.getVersion()}`, `--rf-mica=${mica ? '1' : '0'}`, `--rf-accent=${accentColor()}`],
+      additionalArguments: [`--rf-api=${apiBase}`, `--rf-token=${token}`, `--rf-version=${app.getVersion()}`, `--rf-mica=${mica ? '1' : '0'}`, `--rf-accent=${accentColor()}`, ...(isStore ? ['--rf-store=1', `--rf-data-dir=${onDiskPath(dataDir())}`] : [])],
     },
   });
   if (state.maximized) win.maximize();
@@ -275,7 +307,8 @@ app.on('web-contents-created', (_e, contents) => {
 });
 
 // taskbar grouping, jump lists and notifications use the installer's app id
-if (process.platform === 'win32') app.setAppUserModelId('ai.resumeforge.desktop');
+// (the Store package has its own, assigned by Windows from the package identity)
+if (process.platform === 'win32' && !isStore) app.setAppUserModelId('ai.resumeforge.desktop');
 
 app.whenReady().then(boot);
 

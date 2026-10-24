@@ -13,6 +13,7 @@
     "start": "npm run build && electron .",
     "typecheck": "tsc --noEmit",
     "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
+    "dist:msix": "node scripts/check-msix-identity.mjs && npm run build && electron-builder --win appx --x64 --publish never",
     "dist:dir": "npm run build && electron-builder --dir --publish never"
   },
   "dependencies": {

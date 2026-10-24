@@ -89,7 +89,8 @@ export function PrivacyCenter() {
         <CardContent className="grid gap-4 text-sm">
           {!p ? <Skeleton className="h-24" /> : (
             <>
-              {!web && <div className="rounded-lg bg-muted px-3 py-2 font-mono text-xs break-all">{p.storage.dataDir}</div>}
+              {!web && <div className="rounded-lg bg-muted px-3 py-2 font-mono text-xs break-all">{b.dataFolderPath ?? p.storage.dataDir}</div>}
+              {!web && b.store && <p className="text-muted-foreground">Uninstalling removes your data — use Export all data first.</p>}
               <dl className="grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-4">
                 <dt className="text-muted-foreground">Database</dt><dd>{bytes(p.storage.databaseBytes)}</dd>
                 <dt className="text-muted-foreground">Resumes</dt><dd>{p.storage.resumes} ({p.storage.versions} versions)</dd>

@@ -201,6 +201,7 @@ ResumeForge AI automatically analyzes your workstation hardware (`server/src/ai/
 
 1. **Download the Setup Executable:**
    Grab `ResumeForgeAI-Setup.exe` from the latest release or [build it from source](#building-the-windows-installer).
+   A Microsoft Store (MSIX) package is also built (`ResumeForgeAI-<version>.msix`). The Store version is updated by the Store and, unlike the installer, removes its data when uninstalled — see [docs/DESKTOP.md](docs/DESKTOP.md#microsoft-store-msix).
 2. **Launch & Account Setup:**
    Run the installer and launch the application. Create your primary local account with a secure password.
    > [!IMPORTANT]
@@ -276,6 +277,11 @@ npm run dist:win
 
 # The executable will be generated at:
 # desktop/release/ResumeForgeAI-Setup.exe
+
+# Microsoft Store package (unsigned; the Store signs it). Needs the Partner Center identity
+# in desktop/electron-builder.yml — see docs/DESKTOP.md → Microsoft Store (MSIX)
+npm run dist:msix
+# desktop/release/ResumeForgeAI-<version>.msix
 ```
 
 ---
@@ -297,6 +303,8 @@ npm run e2e
 # 4. Run web edition end-to-end suite
 npm run e2e:web
 ```
+
+For the Microsoft Store package, also inspect `AppxManifest.xml` in the `.msix`, install a test-signed copy, run the manual checklist and the Windows App Certification Kit (steps in [docs/DESKTOP.md → Microsoft Store (MSIX)](docs/DESKTOP.md#microsoft-store-msix)).
 
 ### Parsing Corpus Verification
 The test suite validates parsing fidelity against standardized real-world resume formats in `server/test/fixtures/resumes`:

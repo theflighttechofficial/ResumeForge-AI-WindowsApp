@@ -30,6 +30,10 @@ export interface ResumeForgeBridge {
   /** opens an allow-listed https link (e.g. the official Ollama download page) in the default browser */
   openExternal?(url: string): Promise<boolean>;
   openDataFolder?(): Promise<void>;
+  /** Microsoft Store (MSIX) build: uninstalling the app removes its data */
+  store?: boolean;
+  /** Microsoft Store build: the data folder's real location on disk (what Explorer shows) */
+  dataFolderPath?: string;
   showItemInFolder?(path: string): Promise<void>;
   /** Windows 11: the window uses the Mica material (the page background stays transparent) */
   mica?: boolean;

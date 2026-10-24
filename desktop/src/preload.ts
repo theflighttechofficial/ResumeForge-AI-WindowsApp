@@ -19,6 +19,9 @@ contextBridge.exposeInMainWorld('resumeforge', {
   version: arg('rf-version'),
   platform: process.platform,
   desktop: true,
+  // Microsoft Store (MSIX) build: data folder as Explorer sees it; uninstalling removes the data
+  store: arg('rf-store') === '1',
+  dataFolderPath: arg('rf-data-dir') || undefined,
   saveFile: (req: { defaultName: string; data: ArrayBuffer; filters?: Array<{ name: string; extensions: string[] }> }) => ipcRenderer.invoke('rf:save-file', req),
   openExternal: (url: string) => ipcRenderer.invoke('rf:open-external', String(url)),
   openDataFolder: () => ipcRenderer.invoke('rf:open-data-folder'),

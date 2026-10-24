@@ -1,5 +1,7 @@
-# Windows installer for ResumeForge AI.
-# Build on Windows (or GitHub Actions windows-latest):  npm run dist:win  (from the repository root)
+# Windows packages for ResumeForge AI.
+# Build on Windows (or GitHub Actions windows-latest), from the repository root:
+#   npm run dist:win    NSIS installer  (ResumeForgeAI-Setup.exe)
+#   npm run dist:msix   Microsoft Store package  (ResumeForgeAI-<version>.msix, see docs/DESKTOP.md)
 appId: ai.resumeforge.desktop
 productName: ResumeForge AI
 copyright: Copyright © ResumeForge AI
@@ -37,4 +39,27 @@ nsis:
   deleteAppDataOnUninstall: false
   installerIcon: build/icon.ico
   uninstallerIcon: build/icon.ico
+# Microsoft Store package (electron-builder "appx" target; makeappx writes MSIX for a .msix name).
+# Identity values come from Partner Center -> Product management -> Product identity.
+# scripts/check-msix-identity.mjs refuses to build while the REPLACE-WITH- placeholders remain.
+appx:
+  identityName: TheFlightTechLabs.ResumeForge-AI
+  publisher: CN=0B36027F-A7A2-452E-AF58-186D56CE5947
+  publisherDisplayName: TheFlightTech Labs
+  displayName: ResumeForge-AI
+  applicationId: ResumeForgeAI
+  backgroundColor: transparent
+  showNameOnTiles: true
+  languages: [en-US]
+  # Window Controls Overlay (titleBarOverlay) needs Windows 10 1809 (build 17763). Mica needs
+  # Windows 11 22H2 (22621) and is enabled at run time only there, as in the NSIS build.
+  minVersion: 10.0.17763.0
+  maxVersionTested: 10.0.26100.0
+  # false = Store version major.minor.patch.0 (1.0.0 -> 1.0.0.0); the Store requires the last part to be 0
+  setBuildNumber: false
+  # runFullTrust is always added by electron-builder; internetClient is for Ollama model downloads
+  # and the opt-in Online mode. Nothing else.
+  capabilities: [runFullTrust, internetClient]
+  addAutoLaunchExtension: false
+  artifactName: ResumeForgeAI-${version}.msix
 publish: null
