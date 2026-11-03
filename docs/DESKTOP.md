@@ -55,7 +55,7 @@ Run on a real Windows machine after installing.
 4. Switch the app theme (account menu → Theme, or Settings → Appearance): caption-button symbols stay readable in light and dark.
 5. Ctrl+K opens search; type a resume or page name, Enter opens it. Alt+← goes back. The navigation pane collapses to icons with the ☰ button and stays that way after restart.
 
-**Local accounts**
+**Local accounts** (off by default: the app opens straight into your data, with no sign-in screen. On first start after upgrading, the most recently used account's data is copied into `data\`; the `accounts\` folder is left untouched. Start the app with `RF_ACCOUNTS=on` to use local accounts and run these steps.)
 
 1. First start: the sign-in screen asks you to create an account (name + password). A recovery code appears — *Continue* stays disabled until you tick that you saved it. *Save as file* opens the Save dialog.
 2. Ctrl+L → back to the sign-in screen with your account selected. A wrong password shows "That password is not correct. 4 attempts left …"; after five, the account locks for 30 s (then longer).
@@ -201,11 +201,11 @@ Note: an `ollama serve` started by the app runs inside the package context. New 
 
 Run the manual test checklist above, plus:
 
-1. Create an account; save the recovery code. The Save dialog opens in `Documents\ResumeForge AI\Exports`.
+1. First start opens the app directly (no sign-in screen). Export a resume: the Save dialog opens in `Documents\ResumeForge AI\Exports`.
 2. Load sample data, run an ATS check, verify an Online-mode key.
 3. Export a PDF → saved in `Documents\ResumeForge AI\Exports`; *Show in folder* opens it.
-4. Settings → Privacy & data shows `…\Packages\<PackageFamilyName>\LocalCache\Roaming\ResumeForge AI` and the uninstall note. *Open data folder* shows `accounts.json`, `accounts\…` and `logs\`.
-5. Lock (Ctrl+L) and unlock. Restart the app → data is still there.
+4. Settings → Privacy & data shows `…\Packages\<PackageFamilyName>\LocalCache\Roaming\ResumeForge AI` and the uninstall note. *Open data folder* shows `data\` and `logs\`.
+5. Restart the app → data is still there.
 6. Uninstall → `%LOCALAPPDATA%\Packages\<PackageFamilyName>` is gone; `Documents\ResumeForge AI\Exports` is still there.
 7. Windows App Certification Kit: `"C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe" test -appxpackagepath <msix> -reportoutputpath report.xml` (elevated), or the Windows App Cert Kit app. Fix every failure.
 

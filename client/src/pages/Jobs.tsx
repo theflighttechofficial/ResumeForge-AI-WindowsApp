@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Briefcase, ExternalLink, MoreHorizontal, PencilLine, Plus, Target, Trash2, Wand2 } from 'lucide-react';
+import { BellRing, Briefcase, ExternalLink, FileText, MessagesSquare, MoreHorizontal, PencilLine, Plus, ShieldCheck, Target, Trash2, Wand2 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { JOB_STATUS_LABELS, JOB_STATUSES, type JobRecord, type JobStatus } from '@resumeforge/shared';
+import { JOB_STATUS_LABELS, JOB_STATUSES, type ApplicationReminder, type JobRecord, type JobStatus } from '@resumeforge/shared';
 import { api, errorMessage } from '@/lib/api';
 import { qk, useInvalidate, useJobs, useResumes } from '@/lib/queries';
 import { cn, scoreTone, timeAgo, toneText } from '@/lib/utils';
@@ -78,6 +79,9 @@ function JobCard({ j, onEdit, onDelete, onStatus, resumeName }: { j: JobRecord; 
             <DropdownMenuItem onSelect={onEdit}><PencilLine /> Edit</DropdownMenuItem>
             <DropdownMenuItem asChild><Link to={`/match?job=${j.id}${j.resumeVersionId ? `&resume=${j.resumeVersionId}` : ''}`}><Target /> Match resume</Link></DropdownMenuItem>
             <DropdownMenuItem asChild><Link to={`/optimize?job=${j.id}${j.resumeVersionId ? `&resume=${j.resumeVersionId}` : ''}`}><Wand2 /> Optimize for this job</Link></DropdownMenuItem>
+            <DropdownMenuItem asChild><Link to={`/ats?job=${j.id}${j.resumeVersionId ? `&resume=${j.resumeVersionId}` : ''}`}><ShieldCheck /> Check & tailor for this job</Link></DropdownMenuItem>
+            <DropdownMenuItem asChild><Link to={`/toolkit?tab=cover-letter&job=${j.id}${j.resumeVersionId ? `&resume=${j.resumeVersionId}` : ''}`}><FileText /> Write cover letter</Link></DropdownMenuItem>
+            <DropdownMenuItem asChild><Link to={`/toolkit?tab=interview&job=${j.id}${j.resumeVersionId ? `&resume=${j.resumeVersionId}` : ''}`}><MessagesSquare /> Interview prep</Link></DropdownMenuItem>
             {j.url && <DropdownMenuItem asChild><a href={j.url} target="_blank" rel="noopener noreferrer"><ExternalLink /> Open posting</a></DropdownMenuItem>}
             <DropdownMenuSeparator />
             {JOB_STATUSES.filter((s) => s !== j.status).map((s) => <DropdownMenuItem key={s} onSelect={() => onStatus(s)}><span className={cn('size-2 rounded-full', STATUS_DOT[s])} /> Move to {STATUS_LABEL[s]}</DropdownMenuItem>)}
@@ -107,6 +111,7 @@ export default function Jobs() {
     for (const j of jobs.data ?? []) m.get(j.status)!.push(j);
     return m;
   }, [jobs.data]);
+  const reminders = useQuery({ queryKey: [...qk.jobs, 'reminders'], queryFn: () => api<{ reminders: ApplicationReminder[] }>('/tools/reminders').then((r) => r.reminders) });
   const resumeName = (id: string | null) => (id ? resumes.data?.find((r) => r.id === id)?.name : undefined);
 
   const setStatus = async (j: JobRecord, status: JobStatus) => {
@@ -123,6 +128,20 @@ export default function Jobs() {
   return (
     <div>
       <PageHeader eyebrow="Application tracker" title="Applications" description="Save roles, link the resume version you used, and track each application from Saved to Offer. Stored only on this computer." actions={<Button onClick={() => setEditing('new')}><Plus /> Add job</Button>} />
+      {Boolean(reminders.data?.length) && (
+        <div className="mb-4 grid gap-2 rounded-xl border bg-card p-3">
+          <div className="flex items-center gap-2 text-sm font-medium"><BellRing className="size-4 text-warning" /> Next steps</div>
+          <ul className="grid gap-1.5 text-sm">
+            {reminders.data!.map((r) => (
+              <li key={`${r.jobId}-${r.kind}`} className="flex flex-wrap items-center gap-2">
+                <span className="flex-1">{r.message}</span>
+                {r.kind === 'interview' && <Button size="xs" variant="outline" asChild><Link to={`/toolkit?tab=interview&job=${r.jobId}`}>Prepare</Link></Button>}
+                {r.kind === 'tailor' && <Button size="xs" variant="outline" asChild><Link to={`/ats?job=${r.jobId}`}>Tailor</Link></Button>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {jobs.isLoading ? <Skeleton className="h-64" /> : !jobs.data?.length ? (
         <EmptyState icon={Briefcase} title="No saved jobs" description="Add a job description to match your resume against it and track your application." action={<Button onClick={() => setEditing('new')}><Plus /> Add job</Button>} />
       ) : (

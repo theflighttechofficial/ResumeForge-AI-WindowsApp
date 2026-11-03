@@ -1,4 +1,4 @@
-import { Briefcase, Compass, FilePenLine, FileUp, Files, GraduationCap, HelpCircle, LayoutDashboard, LineChart, Settings, ShieldCheck, Target, Wand2, type LucideIcon } from 'lucide-react';
+import { Briefcase, Compass, FilePenLine, FileUp, Files, GraduationCap, HelpCircle, LayoutDashboard, LineChart, PenTool, Settings, ShieldCheck, Target, Wand2, type LucideIcon } from 'lucide-react';
 
 export interface NavItem {
   to: string;
@@ -32,6 +32,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/ats', label: 'ATS Analyzer', icon: ShieldCheck, keywords: 'score readiness check' },
       { to: '/match', label: 'Job Matcher', icon: Target, keywords: 'job description keywords match' },
       { to: '/optimize', label: 'Optimize', icon: Wand2, keywords: 'tailor rewrite improve' },
+      { to: '/toolkit', label: 'Toolkit', icon: PenTool, keywords: 'cover letter interview questions writing check rewrite section' },
     ],
   },
   {

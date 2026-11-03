@@ -21,6 +21,7 @@ const Builder = lazy(() => import('@/pages/Builder'));
 const Analyzer = lazy(() => import('@/pages/Analyzer'));
 const Readiness = lazy(() => import('@/pages/Readiness'));
 const Career = lazy(() => import('@/pages/Career'));
+const Toolkit = lazy(() => import('@/pages/Toolkit'));
 const AnalysisPage = lazy(() => import('@/pages/AnalysisPage'));
 const JobMatcher = lazy(() => import('@/pages/JobMatcher'));
 const Optimize = lazy(() => import('@/pages/Optimize'));
@@ -91,6 +92,7 @@ function Root() {
                 <Route path="optimize" element={<BySearch page={Optimize} />} />
                 <Route path="applications" element={<Jobs />} />
                 <Route path="career" element={<Career />} />
+                <Route path="toolkit" element={<Toolkit />} />
                 <Route path="analytics" element={<Analytics />} />
                 <Route path="learn" element={<Learn />} />
                 <Route path="help" element={<Help />} />

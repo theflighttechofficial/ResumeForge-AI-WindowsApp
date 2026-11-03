@@ -381,6 +381,86 @@ export interface SummaryVariants {
 }
 
 // ---------------------------------------------------------------------------
+// Toolkit: cover letter, section rewrite, writing check, interview prep, reminders
+// ---------------------------------------------------------------------------
+
+export interface CoverLetterResult {
+  greeting: string;
+  paragraphs: string[];
+  signoff: string;
+  truthStatus: TruthStatus;
+  truthReasons: string[];
+  aiUsed: boolean;
+  aiModel?: string | null;
+  notice?: string | null;
+}
+
+export interface SectionRewriteResult {
+  itemId: string;
+  label: string;
+  changes: Array<{ index: number; original: string; suggested: string; rationale: string; changed: boolean; truthStatus: TruthStatus; truthReasons: string[] }>;
+  aiUsed: boolean;
+  aiModel?: string | null;
+  notice?: string | null;
+}
+
+export interface WritingIssue {
+  id: string;
+  kind: 'too_long' | 'too_short' | 'weak_opening' | 'no_action_verb' | 'tense' | 'passive' | 'first_person' | 'duplicate' | 'repeated_verb' | 'few_metrics' | 'summary_length';
+  severity: 'fail' | 'warn' | 'info';
+  message: string;
+  /** the bullet it is about (absent for resume-wide issues) */
+  itemId?: string;
+  label?: string;
+  index?: number;
+  text?: string;
+  /** safe rule-based rewrite, when one exists */
+  fix?: string;
+}
+
+export interface WritingCheckResult {
+  score: number;
+  bulletCount: number;
+  issues: WritingIssue[];
+}
+
+export interface InterviewQuestion {
+  id: string;
+  category: 'Opening' | 'Experience' | 'Behavioural' | 'Projects' | 'Skills' | 'Gaps' | 'Closing';
+  question: string;
+  why: string;
+  talkingPoints: string[];
+}
+
+export interface InterviewPrepResult {
+  role: string;
+  questions: InterviewQuestion[];
+}
+
+export interface ApplicationReminder {
+  jobId: string;
+  company: string;
+  role: string;
+  kind: 'follow_up' | 'interview' | 'stale' | 'tailor';
+  message: string;
+  dueAt: string | null;
+}
+
+export const CoverLetterRequest = z.object({
+  versionId: z.string().min(1).max(64),
+  jobId: z.string().max(64).optional(),
+  tone: z.enum(['professional', 'warm', 'concise']).default('professional'),
+  hiringManager: z.string().trim().max(80).optional(),
+});
+export const ToolkitVersionRequest = z.object({ versionId: z.string().min(1).max(64), jobId: z.string().max(64).optional() });
+export const SectionRewriteRequest = z.object({ versionId: z.string().min(1).max(64), itemId: z.string().min(1).max(64), jobId: z.string().max(64).optional() });
+export const ApplySectionRewriteRequest = z.object({
+  versionId: z.string().min(1).max(64),
+  itemId: z.string().min(1).max(64),
+  accepted: z.array(z.object({ index: z.number().int().min(0).max(100), expected: z.string().max(1000), value: z.string().trim().min(1).max(1000) })).min(1).max(50),
+});
+
+// ---------------------------------------------------------------------------
 // Request schemas
 // ---------------------------------------------------------------------------
 

@@ -165,6 +165,15 @@ describe('rule rewrites', () => {
     expect(ruleRewriteBullet('Helped build the onboarding flow')).toBe('Contributed to building the onboarding flow');
     expect(ruleRewriteBullet('Developed a dashboard.')).toBeNull();
   });
+
+  it('handles more weak patterns offline', () => {
+    expect(ruleRewriteBullet('Used Python to automate weekly sales reports')).toBe('Automated weekly sales reports using Python');
+    expect(ruleRewriteBullet('My role was to design the onboarding emails')).toBe('Designed the onboarding emails');
+    expect(ruleRewriteBullet('Developing dashboards for the finance team')).toBe('Developed dashboards for the finance team');
+    expect(ruleRewriteBullet('Training sessions for new hires')).toBeNull();
+    expect(ruleRewriteBullet('Was responsible for the payroll system.')).toBe('Owned the payroll system.');
+    expect(ruleRewriteBullet('Successfully migrated various services to AWS, etc.')).toBe('Migrated services to AWS');
+  });
 });
 
 describe('applyPatch', () => {

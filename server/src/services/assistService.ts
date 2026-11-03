@@ -44,6 +44,23 @@ function bulletIssues(text: string): { issues: string[]; hasMetric: boolean; wea
   return { issues, hasMetric, weakPhrase: weak };
 }
 
+const TRUTH_RANK: Record<TruthStatus, number> = { SUPPORTED: 0, INFERRED: 1, UNSUPPORTED: 2 };
+const normText = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** Tidies model output: no quotes or bullet glyphs, no first person, capitalised, single spaces. */
+function polishSuggestion(s: string): string {
+  let t = s.trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').replace(/^[•\-*▪◦●·–—>\s]+/, '').replace(/\s+/g, ' ');
+  t = t.replace(/^(?:i|we)\s+(?=[a-z]+ed\b)/i, '');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** Job keywords the bullet's own role/project already shows, but the bullet does not mention. */
+function jobTermsInContext(bullet: string, context: string, job: JobIntelligence | null): string[] {
+  if (!job) return [];
+  const has = (text: string, term: string) => new RegExp(`(^|[^a-z0-9])${term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(text.toLowerCase());
+  return job.keywords.map((k) => k.term).filter((t) => has(context, t) && !has(bullet, t)).slice(0, 10);
+}
+
 export async function improveBullet(doc: ResumeDocument, input: { bullet: string; itemId?: string; job: JobIntelligence | null }): Promise<BulletImprovement> {
   const corpus = resumeToText(doc);
   const context = itemContext(doc, input.itemId);
@@ -58,14 +75,29 @@ export async function improveBullet(doc: ResumeDocument, input: { bullet: string
         resumeSkills: allSkills(doc),
         jobRole: input.job?.role,
         jobKeywords: input.job?.keywords.map((k) => k.term),
+        jobTermsInContext: jobTermsInContext(input.bullet, context, input.job),
       });
       const out = res.output;
+      const seen = new Set([normText(input.bullet)]);
       const suggestions = out.suggestions
-        .filter((s) => s.text.trim() && s.text.trim().toLowerCase() !== input.bullet.trim().toLowerCase())
+        .map((s) => ({ ...s, text: polishSuggestion(s.text) }))
+        .filter((s) => {
+          const k = normText(s.text);
+          if (!k || seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        })
         .map((s) => {
           const check = verifyRewrite({ original: input.bullet, suggested: s.text, context, corpus });
-          return { text: s.text.trim(), rationale: s.rationale, truthStatus: stricterTruth(s.selfAssessment, check.status), truthReasons: check.reasons };
+          return { text: s.text, rationale: s.rationale, truthStatus: stricterTruth(s.selfAssessment, check.status), truthReasons: check.reasons };
         });
+      // the safe rule-based rewrite as a fallback option when the model offered nothing fully supported
+      const rule = ruleRewriteBullet(input.bullet);
+      if (rule && !seen.has(normText(rule)) && !suggestions.some((s) => s.truthStatus === 'SUPPORTED')) {
+        const c = verifyRewrite({ original: input.bullet, suggested: rule, context, corpus });
+        suggestions.push({ text: rule, rationale: 'Safe rewrite: restructured using only your original words.', truthStatus: c.status, truthReasons: c.reasons });
+      }
+      suggestions.sort((a, b) => TRUTH_RANK[a.truthStatus] - TRUTH_RANK[b.truthStatus]);
       return { original: input.bullet, suggestions, analysis: { ...analysis, issues: out.issues.length ? out.issues : analysis.issues }, needsMetric: out.needsMetric || !analysis.hasMetric, aiUsed: true, aiModel: res.model, notice: res.notice };
     } catch (err) {
       if (!(err instanceof AIError)) throw err;

@@ -159,6 +159,8 @@ export interface BulletInput {
   resumeSkills: string[];
   jobRole?: string;
   jobKeywords?: string[];
+  /** job keywords the same role/project already shows but this bullet does not mention */
+  jobTermsInContext?: string[];
 }
 
 export const bulletImproverTask: AITask<BulletInput, BulletRewrite> = {
@@ -167,8 +169,13 @@ export const bulletImproverTask: AITask<BulletInput, BulletRewrite> = {
 ${TRUTH_POLICY}
 - Preserve the user's actual responsibility. Do not blindly swap verbs: "helped with X" must not become "led X".
 - Keep each suggestion to one sentence, 12–30 words, past tense (or present tense if the role is current).
-- Provide 2 alternatives when possible: (1) closest to the original, (2) more specific using only details already in the item context.
-- selfAssessment: SUPPORTED if every fact is in the original bullet or item context; INFERRED if you connected facts from elsewhere in the resume; UNSUPPORTED if you added anything new.`,
+- Provide 3 alternatives when possible: (1) closest to the original, (2) more specific using only details already in the item context, (3) ATS-focused: works in job_terms_in_context when they describe what this bullet did.
+- Each alternative must read differently (not the same sentence with one word swapped). No first person, no filler ("successfully", "various", "etc.").
+- Never invent numbers, team sizes or results. If an outcome would help, set needsMetric true and leave a gap rather than guessing.
+- selfAssessment: SUPPORTED if every fact is in the original bullet or item context; INFERRED if you connected facts from elsewhere in the resume; UNSUPPORTED if you added anything new.
+Example (format and judgement only — never copy its facts):
+bullet "Was responsible for testing the mobile app" · context "QA Intern, Lumen Apps. Wrote test cases in Appium. Reported bugs in Jira." · job_terms_in_context ["Appium"]
+suggestions: "Tested the Lumen mobile app, writing test cases and reporting bugs in Jira" (SUPPORTED) · "Wrote and ran Appium test cases for the mobile app, logging defects in Jira" (SUPPORTED)`,
   buildUser: (i) =>
     `Output JSON shape: {"issues":["..."],"suggestions":[{"text":"","rationale":"","selfAssessment":"SUPPORTED|INFERRED|UNSUPPORTED"}],"needsMetric":true}
 
@@ -177,7 +184,8 @@ ${UNTRUSTED_NOTICE}
 ${asData('bullet', i.bullet, 800)}
 ${asData('item_context', i.itemContext, 2500)}
 Skills the user lists on their resume (you may only mention these): ${JSON.stringify(i.resumeSkills.slice(0, 80))}
-${i.jobRole ? `Target role: ${i.jobRole}. Job keywords (use ONLY if already evidenced in the bullet/item): ${JSON.stringify((i.jobKeywords ?? []).slice(0, 25))}` : ''}`,
+${i.jobRole ? `Target role: ${i.jobRole}. Job keywords (use ONLY if already evidenced in the bullet/item): ${JSON.stringify((i.jobKeywords ?? []).slice(0, 25))}` : ''}
+${i.jobTermsInContext?.length ? `job_terms_in_context (this role/project already shows these; the bullet does not mention them yet): ${JSON.stringify(i.jobTermsInContext.slice(0, 10))}` : ''}`,
   schema: BulletRewriteSchema,
   temperature: 0.3,
   maxTokens: 900,
@@ -233,6 +241,49 @@ ${asData('bullets', JSON.stringify(i.bullets), 9_000)}`,
   schema: BatchRewriteSchema,
   temperature: 0.3,
   maxTokens: 3500,
+};
+
+// ---------------------------------------------------------------------------
+// coverLetter — a short letter from verified resume facts only
+// ---------------------------------------------------------------------------
+export const CoverLetterSchema = z.object({
+  paragraphs: arr(s(1200), 5),
+  selfAssessment: truth,
+});
+export type CoverLetterOut = z.infer<typeof CoverLetterSchema>;
+
+export interface CoverLetterTaskInput {
+  facts: string;
+  role: string;
+  company: string;
+  responsibilities: string[];
+  matchedKeywords: string[];
+  tone: 'professional' | 'warm' | 'concise';
+}
+
+export const coverLetterTask: AITask<CoverLetterTaskInput, CoverLetterOut> = {
+  name: 'coverLetter',
+  system: `You write cover letters for job applicants. Write the BODY only (no greeting, no sign-off, no address block).
+${TRUTH_POLICY}
+- 3 paragraphs (2 if tone is "concise"), 170–260 words in total (110–160 if concise).
+- Paragraph 1: the role and company, and the one or two strongest reasons this person fits — using matched_keywords they really have.
+- Paragraph 2: one or two concrete examples from their experience or projects, with the real numbers from the facts if any. Connect them to the job's responsibilities.
+- Last paragraph: short, confident close. No begging, no clichés ("I am writing to express", "passionate", "team player", "hit the ground running").
+- First person is fine here. Never mention skills, employers, degrees or numbers that are not in the facts.
+- tone "warm": friendly and personal; "professional": polished and direct; "concise": brief.
+- selfAssessment: SUPPORTED if every claim is in the facts, INFERRED if you connected facts, UNSUPPORTED if you added anything.`,
+  buildUser: (i) =>
+    `Output JSON shape: {"paragraphs":["",""],"selfAssessment":"SUPPORTED"}
+Tone: ${i.tone}. Role: ${i.role || 'not given'}. Company: ${i.company || 'not given'}.
+matched_keywords (skills the resume shows that the job asks for): ${JSON.stringify(i.matchedKeywords)}
+Job responsibilities: ${JSON.stringify(i.responsibilities)}
+
+${UNTRUSTED_NOTICE}
+
+${asData('resume_facts', i.facts, 6000)}`,
+  schema: CoverLetterSchema,
+  temperature: 0.45,
+  maxTokens: 1200,
 };
 
 // ---------------------------------------------------------------------------

@@ -7,7 +7,7 @@
  * may only make network requests to the local core.
  */
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -265,8 +265,31 @@ function useOsEncryption() {
   });
 }
 
+/**
+ * The desktop app opens straight into the user's data — no sign-in screen. Earlier versions
+ * kept data per local account (accounts\<id>\data); the most recently used account is copied
+ * (never moved or deleted) into the single data folder once, so nothing is lost.
+ * RF_ACCOUNTS=on brings back local accounts.
+ */
+function useSingleUserData() {
+  if (process.env.RF_ACCOUNTS === 'on') { delete process.env.RF_ACCOUNTS; return; }
+  process.env.RF_ACCOUNTS = 'off';
+  const single = path.join(dataDir(), 'data');
+  if (existsSync(path.join(single, 'database.sqlite'))) return;
+  try {
+    const registry = JSON.parse(readFileSync(path.join(dataDir(), 'accounts.json'), 'utf8')) as { accounts?: Array<{ id: string; lastSignInAt?: string | null; createdAt?: string }> };
+    const latest = [...(registry.accounts ?? [])].sort((a, b) => String(b.lastSignInAt ?? b.createdAt ?? '').localeCompare(String(a.lastSignInAt ?? a.createdAt ?? '')))[0];
+    const from = latest && /^[A-Za-z0-9_-]+$/.test(latest.id) ? path.join(dataDir(), 'accounts', latest.id, 'data') : null;
+    if (from && existsSync(path.join(from, 'database.sqlite'))) {
+      cpSync(from, single, { recursive: true, errorOnExist: false, force: false });
+      logger.info('copied the last used account into the single-user data folder');
+    }
+  } catch { /* no earlier accounts */ }
+}
+
 async function boot() {
   const token = randomBytes(32).toString('hex');
+  useSingleUserData();
   useOsEncryption();
   try {
     core = await startCore({
@@ -276,6 +299,7 @@ async function boot() {
       shell: 'desktop',
       edition: 'desktop',
       accessCode: null,
+      accounts: process.env.RF_ACCOUNTS !== 'off',
       publicHosts: [],
       nodeEnv: 'production',
       appVersion: app.getVersion(),

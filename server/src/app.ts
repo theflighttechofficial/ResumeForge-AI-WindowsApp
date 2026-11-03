@@ -17,6 +17,7 @@ import { analysisRouter } from './routes/analysis';
 import { exportRouter } from './routes/export';
 import { jobsRouter } from './routes/jobs';
 import { readinessRouter } from './routes/readiness';
+import { toolkitRouter } from './routes/toolkit';
 import { resumesRouter } from './routes/resumes';
 
 export interface AppOptions {
@@ -104,6 +105,7 @@ export function createApp(opts: AppOptions = {}) {
   api.use('/jobs', jobsRouter);
   api.use('/export', exportRouter);
   api.use('/', readinessRouter);
+  api.use('/', toolkitRouter);
   api.use('/', analysisRouter);
   api.use('/', accountRouter);
   api.use((_req, _res, next) => next(notFound('Endpoint')));

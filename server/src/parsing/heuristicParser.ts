@@ -70,12 +70,84 @@ function normHeading(line: string): string {
   return line.toLowerCase().replace(/[:|]+$/, '').replace(/[^a-z&\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+/** Words that only qualify a heading ("My Key Projects" → "projects"). */
+const HEADING_FILLER = new Set(['my', 'key', 'selected', 'relevant', 'professional', 'other', 'additional', 'notable', 'major', 'recent', 'select', 'featured', 'personal', 'technical', 'core', 'academic', 'and', '&', 'the', 'of']);
+
+/** Keyword stems for headings that are not in the dictionary ("Career History", "Toolkit"). Order matters. */
+const HEADING_KEYWORDS: Array<[Bucket, RegExp]> = [
+  ['ignore', /\b(spoken languages?|languages? known|interests?|hobb(?:y|ies)|references?|declaration|personal interests?)\b/],
+  ['internships', /\bintern(?:ship)?s?\b/],
+  ['openSource', /\bopen[ -]?source\b/],
+  ['hackathons', /\b(hackathons?|competitions?|contests?)\b/],
+  ['publications', /\b(publications?|papers?|patents?|articles?|talks?|presentations?|conferences?)\b/],
+  ['research', /\bresearch\b/],
+  ['coursework', /\bcourse ?work\b/],
+  ['certifications', /\b(certifications?|certificates?|licen[cs]es?|credentials?|trainings?|courses?|moocs?)\b/],
+  ['achievements', /\b(awards?|honou?rs?|achievements?|accomplishments?|recognitions?|scholarships?|distinctions?)\b/],
+  ['volunteering', /\b(volunteer\w*|community|social work|extra ?curricular|activities|ngo)\b/],
+  ['leadership', /\b(leadership|responsibilit\w*|positions? held)\b/],
+  ['education', /\b(education\w*|academics?|qualifications?|schooling|degrees?|studies)\b/],
+  ['skills', /\b(skills?|competenc\w*|expertise|proficienc\w*|technolog\w*|toolkit|tools|stack|strengths?|capabilities)\b/],
+  ['projects', /\b(projects?|portfolio|case studies|work samples)\b/],
+  ['experience', /\b(experience|employment|work history|career|jobs?|professional background|positions?)\b/],
+  ['summary', /\b(summary|profile|objective|about|introduction|bio)\b/],
+];
+
+/** Heading-styled: short, no digits or sentence punctuation, every word capitalised (or all caps). */
+function headingStyled(t: string): boolean {
+  if (/[\d,.;!?@]/.test(t.replace(/[:|]+$/, '')) || /[–—-]\s*$/.test(t) || ROLE_WORDS.test(t)) return false;
+  const words = t.replace(/[:|]+$/, '').split(/\s+/).filter((w) => /[A-Za-z]/.test(w));
+  return words.length >= 1 && words.length <= 4 && /^[A-Z]/.test(words[0]) && words.every((w) => /^[A-Z&(]/.test(w) || HEADING_FILLER.has(w.toLowerCase()));
+}
+
 function headingOf(line: string): Bucket | null {
   const t = line.trim();
   if (!t || t.length > 45 || BULLET_RE.test(t) || EMAIL_RE.test(t)) return null;
   const n = normHeading(t);
   if (!n || n.split(' ').length > 5) return null;
-  return HEADING_MAP.get(n) ?? null;
+  const exact = HEADING_MAP.get(n);
+  if (exact) return exact;
+  const core = n.split(' ').filter((w) => !HEADING_FILLER.has(w)).join(' ');
+  if (core && n.split(' ').length <= 4 && HEADING_MAP.has(core)) return HEADING_MAP.get(core)!;
+  if (!headingStyled(t)) return null;
+  for (const [bucket, re] of HEADING_KEYWORDS) if (re.test(n)) return bucket;
+  return null;
+}
+
+/** "SKILLS: Python, SQL" — a known heading with its content on the same line. */
+function inlineHeading(line: string): { bucket: Bucket; rest: string } | null {
+  const m = line.trim().match(/^([A-Za-z][A-Za-z &/]{2,40}?)\s*[:–—]\s+(\S.*)$/);
+  if (!m) return null;
+  const bucket = HEADING_MAP.get(normHeading(m[1]));
+  return bucket ? { bucket, rest: m[2] } : null;
+}
+
+const CERT_WORDS = /\b(certified|certification|certificate|coursera|udemy|edx|nptel|linkedin learning|credential|license[d]?)\b/i;
+const AWARD_WORDS = /\b(award(?:ed)?|winner|won|rank(?:ed)?|prize|medal|scholarship|honou?r(?:ed)?|1st|2nd|3rd|first place|finalist|topper|dean'?s list)\b/i;
+
+const SECTION_LABEL: Partial<Record<SectionKey, string>> = {
+  summary: 'the summary', experience: 'experience', education: 'education', skills: 'skills',
+  projects: 'projects', certifications: 'certifications', achievements: 'achievements',
+};
+
+/** Guesses what an unrecognised section holds from its content. */
+function classifyContent(lines: string[]): Bucket | null {
+  const body = lines.map(stripBullet).filter(Boolean);
+  if (!body.length) return null;
+  const n = body.length;
+  const share = (re: RegExp) => body.filter((l) => re.test(l)).length / n;
+  const dated = lines.filter((l) => DATE_RANGE_RE.test(l)).length;
+  const bullets = lines.filter(isBullet).length;
+  if (share(DEGREE_RE) + share(INSTITUTION_RE) >= 0.4 && bullets <= 2) return 'education';
+  if (share(CERT_WORDS) >= 0.5) return 'certifications';
+  if (share(AWARD_WORDS) >= 0.5) return 'achievements';
+  const items = body.flatMap(splitSkills);
+  const known = items.filter((x) => findTerms(x).size > 0).length;
+  if (items.length >= 3 && known / items.length >= 0.5 && !body.some(looksLikeSentence)) return 'skills';
+  if (dated && (bullets || body.some(looksLikeSentence))) return 'experience';
+  if ((bullets || body.some(looksLikeSentence)) && (share(URL_RE) > 0 || findTerms(body.join('\n')).size >= 2)) return 'projects';
+  if (!bullets && body.join(' ').split(/\s+/).length >= 15) return 'summary';
+  return null;
 }
 
 /** A heading-looking line not in our dictionary (e.g. "MY JOURNEY") — reported as non-standard. */
@@ -390,7 +462,9 @@ export function normaliseLines(input: string): string[] {
     const cur = l.trim();
     if (prev !== undefined) {
       const p = prev.trim();
-      const canJoin = !isBullet(cur) && !headingOf(cur) && !headingOf(p) && !DATE_RANGE_RE.test(cur) && !EMAIL_RE.test(cur) && p.length < 160;
+      // a keyword-only heading match ("Technology") after "… Science and" is the wrapped phrase's tail
+      const curHeading = Boolean(headingOf(cur)) && (HEADING_MAP.has(normHeading(cur)) || !CONNECTOR_END_RE.test(p));
+      const canJoin = !isBullet(cur) && !curHeading && !headingOf(p) && !DATE_RANGE_RE.test(cur) && !EMAIL_RE.test(cur) && p.length < 160;
       // re-join URLs that were wrapped across lines ("github.com/" + "user")
       if (/(\.com|\.in|\.io|\.dev)\/$/.test(p) && /^[A-Za-z0-9_-]+\/?\S*$/.test(cur)) { out[out.length - 1] = prev + cur; continue; }
       // end-of-line hyphenation: "Tech-" + "nology"
@@ -420,10 +494,24 @@ export function parseResumeText(input: string): HeuristicParseResult {
     let h = headingOf(line);
     // "Languages" inside Skills is a label for programming languages, not a spoken-languages section
     if (h === 'ignore' && sections[sections.length - 1].bucket === 'skills' && lines[i + 1] && findTerms(lines[i + 1]).size > 0) h = null;
+    // "Tools" / "Technologies" inside Skills are sub-labels, not a new section
+    if (h === 'skills' && sections[sections.length - 1].bucket === 'skills' && !HEADING_MAP.has(normHeading(line))) h = null;
     if (h) {
       standard.push(line.trim());
       sections.push({ bucket: h, title: line.trim(), lines: [] });
       continue;
+    }
+    // "SKILLS: Python, SQL" / "Certifications: AWS SAA" — heading and content on one line.
+    // Inside entries "Technologies: …" and inside Skills "Languages: …" stay labels.
+    const cur = sections[sections.length - 1].bucket;
+    const inline = inlineHeading(line);
+    if (inline && inline.bucket !== cur && (cur === 'header' || cur === 'summary' || cur === 'unknown' || cur === 'contact' || (inline.bucket !== 'skills' && inline.bucket !== 'ignore' && cur !== 'skills'))) {
+      if (inline.bucket === 'ignore') continue;
+      if (inline.bucket !== 'contact') {
+        standard.push(line.trim().slice(0, line.trim().length - inline.rest.length).replace(/[\s:–—]+$/, ''));
+        sections.push({ bucket: inline.bucket, title: line.trim(), lines: [inline.rest] });
+        continue;
+      }
     }
     if (i > 2 && looksLikeUnknownHeading(line, lines[i + 1])) {
       nonStandard.push(line.trim());
@@ -495,6 +583,15 @@ export function parseResumeText(input: string): HeuristicParseResult {
 
   // ---- sections ------------------------------------------------------------------
   const found: Partial<Record<SectionKey, number>> = {};
+  // Unknown headings ("MY JOURNEY", "WHAT I BRING"): read them as the section their content looks like
+  for (const sec of sections) {
+    if (sec.bucket !== 'unknown') continue;
+    const guess = classifyContent(sec.lines);
+    if (!guess || guess === 'ignore' || guess === 'contact') continue;
+    if (guess === 'summary' && doc.summary) continue;
+    sec.bucket = guess;
+    warnings.push(`Content under "${sec.title}" was read as ${SECTION_LABEL[guess as SectionKey] ?? guess} — please verify.`);
+  }
   for (const sec of sections.slice(1)) {
     switch (sec.bucket) {
       case 'summary':
@@ -588,20 +685,9 @@ export function parseResumeText(input: string): HeuristicParseResult {
         }
         found.publications = doc.publications.length;
         break;
-      case 'unknown': {
-        // Unknown heading: guess by content
-        const bullets = sec.lines.filter(isBullet).length;
-        const dated = sec.lines.filter((l) => DATE_RANGE_RE.test(l)).length;
-        if (dated && bullets) {
-          const items = parseExperience(sec.lines);
-          doc.experience.push(...items);
-          found.experience = (found.experience ?? 0) + items.length;
-          warnings.push(`Content under "${sec.title}" was treated as experience — please verify.`);
-        } else if (sec.lines.length) {
-          warnings.push(`Content under "${sec.title}" could not be mapped to a standard section and was not imported.`);
-        }
+      case 'unknown':
+        if (sec.lines.length) warnings.push(`Content under "${sec.title}" could not be mapped to a standard section and was not imported.`);
         break;
-      }
       default:
         break;
     }
@@ -618,6 +704,22 @@ export function parseResumeText(input: string): HeuristicParseResult {
     ed.details = keep;
   }
   doc.coursework = [...new Set(doc.coursework)].slice(0, 30);
+
+  // No Skills section: collect the known skills already named in experience and projects,
+  // so matching and ATS scoring still see them (only terms that appear in the resume).
+  if (!found.skills) {
+    const entries = [...doc.experience, ...doc.internships, ...doc.research, ...doc.leadership];
+    const text = [doc.summary, ...entries.flatMap((e) => [e.role, ...e.bullets]), ...doc.projects.flatMap((p) => [p.description, ...p.technologies, ...p.bullets])].join('\n');
+    for (const hit of [...findTerms(text).values()].slice(0, 30)) {
+      const bucket = skillBucket(hit.term.category);
+      if (!doc.skills[bucket].includes(hit.term.canonical)) doc.skills[bucket].push(hit.term.canonical);
+    }
+    const n = doc.skills.technical.length + doc.skills.tools.length + doc.skills.softSkills.length;
+    if (n) {
+      found.skills = n;
+      warnings.push(`No Skills section was found, so ${n} skills named in your experience and projects were listed — please review them.`);
+    }
+  }
   if (!found.experience && !found.projects && !found.internships && !found.research && !found.hackathons && !found.openSource) warnings.push('No experience or projects were detected. Check that section headings are standard (e.g. "Experience", "Projects").');
   if (!doc.personal.email) warnings.push('No email address found.');
   if (!found.skills) warnings.push('No skills section detected.');
