@@ -99,6 +99,12 @@ export async function apiDownload(path: string, fallbackName: string): Promise<{
   return { headers: f.headers, saved: await saveFetchedFile(f) };
 }
 
+/** Writes a UI error to the app's local log file (best effort, never throws). */
+export function reportClientError(where: string, err: unknown) {
+  const e = err instanceof Error ? err : new Error(String(err));
+  void fetch(`${base()}/client-error`, { method: 'POST', headers: headers({ 'Content-Type': 'application/json' }), body: JSON.stringify({ where, message: `${e.name}: ${e.message}`, stack: e.stack ?? '' }) }).catch(() => undefined);
+}
+
 export function errorMessage(err: unknown): string {
   if (err instanceof ApiError) return err.message;
   if (err instanceof Error && err.message && !/^(TypeError|ReferenceError)/.test(err.name)) return err.message;

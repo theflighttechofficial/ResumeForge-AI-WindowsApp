@@ -1,44 +1,63 @@
 # ResumeForge AI
 
 <p align="center">
-  <img src="client/public/favicon.svg" alt="ResumeForge AI Logo" width="80" height="80" />
+  <img src="client/public/favicon.svg" alt="ResumeForge AI logo" width="72" height="72" />
 </p>
 
-<h3 align="center">Offline-First ATS Resume Engineer for Windows 11 & Web</h3>
+<p align="center"><strong>Check and tailor your resume for applicant tracking systems (ATS) on your own PC, with a local AI that never sends your data anywhere.</strong></p>
 
 <p align="center">
-  <strong>Local AI by default, zero cloud telemetry, deterministic ATS scoring, truthfulness verification, and full multi-account privacy.</strong>
+  <a href="https://github.com/theflighttechofficial/ResumeForge-AI-WindowsApp/releases/latest"><b>⬇ Download for Windows</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://render.com/deploy?repo=https://github.com/theflighttechofficial/ResumeForge-AI-WindowsApp"><b>☁ Deploy the web edition on Render</b></a>
+  &nbsp;·&nbsp;
+  <a href="#run-with-docker"><b>🐳 Run with Docker</b></a>
 </p>
 
 <p align="center">
-  <a href="#key-highlights"><img src="https://img.shields.io/badge/Privacy-100%25%20Offline%20First-success?style=flat-square" alt="Privacy First" /></a>
-  <a href="#hardware-and-model-selection"><img src="https://img.shields.io/badge/Local%20AI-Ollama%20%7C%20Qwen-blue?style=flat-square" alt="Local AI" /></a>
-  <a href="#online-mode-bring-your-own-api-key"><img src="https://img.shields.io/badge/Online%20AI-12%2B%20Providers-purple?style=flat-square" alt="Online AI" /></a>
-  <a href="#system-architecture"><img src="https://img.shields.io/badge/Electron-Windows%2011%20Mica-0078D4?style=flat-square" alt="Windows 11" /></a>
-  <a href="#testing--verification"><img src="https://img.shields.io/badge/Tests-168%20Passing-brightgreen?style=flat-square" alt="Tests" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-informational?style=flat-square" alt="License" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-informational?style=flat-square" alt="MIT license" /></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square" alt="Windows 10 and 11" />
+  <img src="https://img.shields.io/badge/local%20AI-Ollama-blue?style=flat-square" alt="Local AI with Ollama" />
 </p>
 
----
+<p align="center">
+  <img src="docs/screenshots/ats-analyzer.png" alt="ATS Analyzer showing the score breakdown and fix plan" width="860" />
+</p>
 
-## 🌟 Overview
+## Try it
 
-**ResumeForge AI** is a professional desktop and self-hosted engineering suite designed to build, audit, parse, and optimize resumes against specific job descriptions. Unlike black-box generative AI tools that hallucinate metrics or leak confidential employment histories to public clouds, ResumeForge AI is engineered around two non-negotiable principles:
+**Windows app** (no account, no sign-in):
 
-1. **Deterministic, Audit-Grade Scoring:** Scores (ATS Readiness, Job Match, Quality) are computed transparently by a deterministic parsing engine (`shared/src/engine`). Scores *never* come from non-deterministic LLM hallucinations.
-2. **Absolute Data Sovereignty & TruthGuard:** Everything runs locally on your PC by default using [Ollama](https://ollama.com). Every AI suggestion is cross-checked by our **TruthGuard** subsystem to guarantee no unverified metrics, fake technologies, or fabricated accomplishments are injected into your resume.
+1. Download `ResumeForgeAI-Setup.exe` from [Releases](https://github.com/theflighttechofficial/ResumeForge-AI-WindowsApp/releases/latest) and run it.
+2. Import your resume (PDF or DOCX) or load the sample resume.
+3. Open **ATS Analyzer**, paste a job description and click **Check ATS Readiness**.
 
-ResumeForge AI is crafted as a native-feeling Windows 11 application with Mica translucent backdrops, Windows Snap Assist support, Windows Hello-style local account security, and keyboard-first command palettes (Ctrl+K). It also compiles cleanly to an enterprise-grade, single-tenant Web Edition.
+AI features need [Ollama](https://ollama.com/download/windows); the setup wizard installs the right model for your hardware. Scoring, parsing, the writing check and interview prep work without it.
+
+**Web edition** — self-host it in one click:
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/theflighttechofficial/ResumeForge-AI-WindowsApp)
+
+Or with Docker, see [Run with Docker](#run-with-docker).
+
+## What it does
+
+- **ATS score with a fix plan.** A 100-point score in 8 categories, computed by rules, not by an AI. Each suggested fix shows how many points it adds.
+- **Job matching.** Compares your resume with a job description and lists the missing keywords you can honestly add.
+- **AI rewrites that don't invent facts.** Every suggestion is checked against your resume and labelled *Supported*, *Verify first* or *Not in your resume*.
+- **Toolkit.** Cover letters, whole-section rewrites, a writing check and interview prep.
+- **Application tracker.** Saved → Applied → Interview → Offer, with follow-up reminders.
+- **Private by default.** Data stays in a local SQLite database. Online AI (12 providers, your own key) is opt-in, and contact details are removed before anything is sent.
 
 ---
 
 ## 📸 Visual Tour
 
-### Modern Desktop Experience & Local Security
-| Windows 11 Native Desktop Experience | Multi-User Local Sign-In (Scrypt + Recovery Code) |
+### Desktop app
+| Windows 11 desktop app | Job matcher with local AI evidence |
 | :---: | :---: |
-| ![Desktop Home](docs/screenshots/desktop-home.png) | ![Sign In Lock Screen](docs/screenshots/lock-screen.png) |
-| *Fluent Design interface featuring Mica translucent styling, custom caption buttons, and real-time navigation.* | *Windows-style local accounts. Each account is isolated with zero shared memory, encrypted keys, and dedicated SQLite databases.* |
+| ![Desktop Home](docs/screenshots/desktop-home.png) | ![Semantic Evidence](docs/screenshots/job-matcher-evidence.png) |
+| *Mica window, Windows caption buttons with Snap layouts, Ctrl+K search.* | *The local AI points to the resume lines that show each job requirement.* |
 
 ### ATS Diagnostics & Measurable Recommendations
 | Deterministic ATS Readiness Analyzer | Fastest Path to Higher Score (Fix Plan) |
@@ -46,27 +65,21 @@ ResumeForge AI is crafted as a native-feeling Windows 11 application with Mica t
 | ![ATS Analyzer](docs/screenshots/ats-analyzer.png) | ![ATS Fix Plan](docs/screenshots/ats-fix-plan.png) |
 | *8-category transparent scoring breakdown (Parsing, Keywords, Relevance, Skills, Structure, Quality, Formatting, Completeness).* | *Fixes ranked strictly by simulated score gain (+0.3 overall, +4 match). Evaluated on virtual copies before you apply.* |
 
-### Local AI Intelligence & Verified Optimization
-| Local Semantic Evidence (Ollama Qwen) | TruthGuard AI Review & Line Edits |
+### AI review and builder
+| AI review with truth labels | Resume builder |
 | :---: | :---: |
-| ![Semantic Evidence](docs/screenshots/job-matcher-evidence.png) | ![AI Review](docs/screenshots/ai-review.png) |
-| *Local AI maps required JD qualifications to exact resume citations without sending a single byte across the internet.* | *Interactive proposal diffing: every suggestion is classified by provenance (Verified, User-provided, Needs verification).* |
-
-### Deep Workflow & Enterprise Features
-| Interactive Resume Builder & Previews | Command Palette (Ctrl + K) |
-| :---: | :---: |
-| ![Resume Builder](docs/screenshots/builder.png) | ![Command Palette](docs/screenshots/command-palette.png) |
-| *Multi-format real-time preview supporting standard ATS-safe exports (PDF and clean DOCX).* | *Instant keyboard-driven navigation across resumes, jobs, analyses, settings, and quick actions.* |
+| ![AI Review](docs/screenshots/ai-review.png) | ![Resume Builder](docs/screenshots/builder.png) |
+| *Each suggestion shows whether its facts come from your resume.* | *Live preview; exports ATS-safe PDF and DOCX.* |
 
 | Multi-Provider API Key Auto-Detection | Comprehensive Privacy Center |
 | :---: | :---: |
 | ![API Keys Setup](docs/screenshots/api-keys.png) | ![Privacy Center](docs/screenshots/privacy-center.png) |
-| *Paste keys from OpenAI, Claude, Gemini, Groq, DeepSeek, and more. Keys are encrypted via Windows DPAPI.* | *Inspect exact file paths, examine offline guarantees, purge caches, or trigger a complete cryptographic deletion.* |
+| *Paste keys from OpenAI, Claude, Gemini, Groq, DeepSeek, and more. Keys are encrypted via Windows DPAPI.* | *Shows where your data is stored; export or delete all of it.* |
 
-| Sleek Dark Mode (Offline Verified) | Self-Hosted Web Edition |
+| Dark mode | Self-hosted web edition |
 | :---: | :---: |
 | ![Dashboard Dark](docs/screenshots/dashboard-dark.png) | ![Web Sign-In](docs/screenshots/web-sign-in.png) |
-| *Full high-contrast dark theme with offline-first status monitoring and battery-conscious execution.* | *Docker-ready single-user self-hosted deployment secured with brute-force-protected access codes.* |
+| *Follows your Windows theme and accent colour.* | *Single-user, Docker-ready, protected by an access code.* |
 
 ---
 
@@ -77,7 +90,7 @@ ResumeForge AI is crafted as a native-feeling Windows 11 application with Mica t
 | **Target Runtime** | Windows 10/11 x64 Installer | Windows 10/11 x64 Installer | Docker / Render / Linux Server |
 | **AI Engine** | Ollama on `127.0.0.1` (Qwen3 4B / Qwen2.5 1.5B) | 12+ Cloud Providers (BYO API Key) | Cloud Providers (BYO API Key) |
 | **Internet Dependency** | 100% Offline (Setup only) | Only during active AI generation | Yes (Web server hosting) |
-| **Authentication** | Local Scrypt accounts + 24-char recovery code | Local Scrypt accounts + recovery code | Secret access code (`RF_ACCESS_CODE`) |
+| **Authentication** | None (opens straight into your data) | None | Secret access code (`RF_ACCESS_CODE`) |
 | **Data Storage** | Local SQLite (Wasm) in `%APPDATA%` | Local SQLite (Wasm) in `%APPDATA%` | Persistent SQLite volume (`/data`) |
 | **PII Protection** | 100% On-Device (No data leaves) | Automatic PII Tokenization/Redaction | Automatic PII Tokenization/Redaction |
 | **Key Protection** | Windows DPAPI / AES-256-GCM | Windows DPAPI / AES-256-GCM | Encrypted Server-side Storage |
@@ -87,7 +100,7 @@ ResumeForge AI is crafted as a native-feeling Windows 11 application with Mica t
 ## 🚀 Key Features
 
 ### 1. Deterministic ATS Scoring & Simulated Fix Plans
-- **Audit-Grade 100-Point Score:**
+- **100-point score:**
   - **Parsing (20 pts):** Evaluates geometry, column gutters, text extraction integrity, and font encoding.
   - **Keywords (20 pts):** Detects hard skill presence, symbol-aware terms (`C++`, `.NET`, `Node.js`), and keyword-stuffing penalties.
   - **Relevance (15 pts):** Measures job description alignment, experience level weighting, and title matching.
@@ -99,14 +112,12 @@ ResumeForge AI is crafted as a native-feeling Windows 11 application with Mica t
 - **Fastest Path to a Higher Score:** Simulates recommended edits in an isolated sandbox, ranking them by actual measurable score deltas (e.g., `+0.4 Quality`, `+5 Job Match`). Fixes that degrade scores are quarantined.
 - **Skill Addition Guard:** Missing skills are flagged as *"Only if you possess this experience"*, preventing fabricated claims.
 
-### 2. Multi-Account Local Security & Privacy Center
-- **Isolated Local Accounts:** Multiple family members or job seekers can safely share one workstation. Each profile maintains isolated SQLite databases, uploaded resumes, generated exports, and settings.
-- **Scrypt Password Hashing:** Uses `N=32768, r=8, p=1` with unique salts.
-- **Auto-Lock & Timers:** Lock immediately with `Ctrl + L` or configure automatic lockouts (5 to 60 minutes).
-- **24-Character Recovery Codes:** High-entropy reset codes generated upon account creation for offline recovery without centralized backdoors.
-- **Zero Telemetry & Full Data Erasure:** 1-click total account wipe or full factory reset via the built-in Privacy Center.
+### 2. Privacy Center
+- **No sign-in, no telemetry:** the desktop app opens straight into your data, stored in a local SQLite database.
+- **Export or delete everything:** one click exports all data as JSON or deletes it.
+- **Optional local accounts:** start the app with `RF_ACCOUNTS=on` to give each person on a shared PC a password-protected account (scrypt hashes, recovery codes, auto-lock).
 
-### 3. TruthGuard: Hallucination-Free AI Optimization
+### 3. TruthGuard: AI suggestions checked against your resume
 - **Provenance Tracking:** Every bullet point and summary statement is tagged with a claim class:
   - `Verified`: Ground truth directly sourced from your uploaded resume.
   - `User Provided`: Factually entered by you during onboarding or interactive prompting.
@@ -120,7 +131,7 @@ ResumeForge AI is crafted as a native-feeling Windows 11 application with Mica t
 - **Quality Score Diagnostics:** Flags damaged ligature fonts, unmapped Unicode characters, or scanned PDFs.
 
 ### 5. Multi-Provider "Bring Your Own Key" (Online Mode)
-- **Automatic Provider Detection:** Paste any API key — ResumeForge AI instantly identifies the provider via cryptographic format matching:
+- **Automatic provider detection:** paste an API key and ResumeForge recognises the provider from its format:
   - **OpenAI:** `sk-proj-...`
   - **Anthropic Claude:** `sk-ant-...`
   - **Google Gemini:** `AIza...`, `AQ....`
@@ -131,8 +142,8 @@ ResumeForge AI is crafted as a native-feeling Windows 11 application with Mica t
   - **Perplexity:** `pplx-...`
   - **Cohere:** `csk-...`
   - **Fireworks / Cerebras / Mistral / Together** & Custom OpenAI-compatible endpoints (LM Studio, vLLM).
-- **Client-Side PII Redaction:** Before prompt generation, personal contact info (names, phone numbers, emails, URLs) is scrubbed into cryptographic tokens (`[EMAIL_1]`, `[PHONE_1]`) and re-injected locally after response generation.
-- **Seamless Local Fallback:** If cloud quotas expire or networks fail, the engine gracefully falls back to your local Ollama instance.
+- **Client-Side PII Redaction:** Before prompt generation, personal contact info (names, phone numbers, emails, URLs) is replaced with placeholders (`[EMAIL_1]`, `[PHONE_1]`) and re-injected locally after response generation.
+- **Local fallback:** if the online provider fails, the local Ollama model answers instead.
 
 ---
 
@@ -202,10 +213,8 @@ ResumeForge AI automatically analyzes your workstation hardware (`server/src/ai/
 1. **Download the Setup Executable:**
    Grab `ResumeForgeAI-Setup.exe` from the latest release or [build it from source](#building-the-windows-installer).
    A Microsoft Store (MSIX) package is also built (`ResumeForgeAI-<version>.msix`). The Store version is updated by the Store and, unlike the installer, removes its data when uninstalled — see [docs/DESKTOP.md](docs/DESKTOP.md#microsoft-store-msix).
-2. **Launch & Account Setup:**
-   Run the installer and launch the application. Create your primary local account with a secure password.
-   > [!IMPORTANT]
-   > Record your **24-character Recovery Code** in a secure location. This is your only method for recovering an account if you forget your password.
+2. **Launch:**
+   Run the installer and open ResumeForge AI from the Start menu. There is no account to create.
 3. **Onboarding Setup Wizard:**
    - **System Audit:** Automatically verifies your CPU, RAM, and GPU capacity.
    - **Ollama Integration:** Follow the built-in wizard to launch or install [Ollama](https://ollama.com).
@@ -218,7 +227,7 @@ ResumeForge AI automatically analyzes your workstation hardware (`server/src/ai/
 
 Deploy ResumeForge AI as a secure, private web application on your homelab or cloud server:
 
-### Run via Docker
+### Run with Docker
 ```bash
 # 1. Build the production container image
 docker build -t resumeforge-web .
@@ -294,7 +303,7 @@ The codebase includes an extensive testing matrix covering parsing geometry, det
 # 1. Run strict TypeScript checks across all workspaces (shared, server, client, desktop)
 npm run typecheck
 
-# 2. Execute 168+ unit and integration tests (Vitest)
+# 2. Run the unit and integration tests (Vitest)
 npm test
 
 # 3. Run full desktop end-to-end suite (Playwright automated Chromium workflow)

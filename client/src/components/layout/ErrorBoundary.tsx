@@ -1,14 +1,17 @@
 import { Component, type ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { reportClientError } from '@/lib/api';
 
 export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   override state = { error: null as Error | null };
   static getDerivedStateFromError(error: Error) {
     return { error };
   }
-  override componentDidCatch(error: Error) {
+  override componentDidCatch(error: Error, info: { componentStack?: string | null }) {
     console.error('UI error', error.message);
+    reportClientError(`page ${window.location.hash || window.location.pathname}`, Object.assign(error, { stack: `${error.stack ?? ''}
+${info.componentStack ?? ''}` }));
   }
   override render() {
     if (!this.state.error) return this.props.children;

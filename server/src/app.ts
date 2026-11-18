@@ -9,6 +9,7 @@ import { env } from './config/env';
 import { notFound, tooManyRequests, unauthorized } from './lib/errors';
 import { allowAttempt, checkAccessCode, issueSessionToken } from './core/session';
 import { errorHandler, localGuard, requestId } from './middleware';
+import { logger } from './lib/logger';
 import { accountRouter } from './routes/account';
 import { accountsRouter } from './routes/accounts';
 import { currentAccount } from './core/accounts';
@@ -86,6 +87,12 @@ export function createApp(opts: AppOptions = {}) {
   // or web page on this computer can read or change the user's data.
   api.use(localGuard());
   api.get('/health', (_req, res) => res.json({ ok: true }));
+  // UI crashes and failed actions are written to the local log (message and component stack only, no resume content)
+  api.post('/client-error', (req, res) => {
+    const b = (req.body ?? {}) as { message?: unknown; where?: unknown; stack?: unknown };
+    logger.warn('ui error', { where: String(b.where ?? '').slice(0, 80), message: String(b.message ?? '').slice(0, 300), stack: String(b.stack ?? '').split(/\r?\n/).slice(0, 6).join(' | ').slice(0, 600) });
+    res.status(204).end();
+  });
   api.get('/config', async (req, res) => {
     await ai().refresh();
     const cfg: AppConfig = {

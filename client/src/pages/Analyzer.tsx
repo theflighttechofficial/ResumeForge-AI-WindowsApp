@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, ArrowRight, Check, CircleDashed, FileText, Info, Loader2, ScanSearch, ShieldCheck, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { analyzeResume, type ParsedUpload, type ResumeDocument } from '@resumeforge/shared';
-import { api, errorMessage } from '@/lib/api';
+import { api, ApiError, errorMessage, reportClientError } from '@/lib/api';
 import { aiAvailable, useApp } from '@/lib/app';
 import { useCreateResume, useResumes } from '@/lib/queries';
 import { cn, scoreTone, toneText } from '@/lib/utils';
@@ -109,19 +109,43 @@ export default function Analyzer() {
     setFileName(file.name);
     setResult(null);
     setStage('parsing');
-    const form = new FormData();
-    form.append('file', file);
-    form.append('useAI', String(useAI && aiReady));
-    if (reread) form.append('reread', reread);
+    // Read the file into memory first: a file open in Word or still syncing in OneDrive can fail
+    // to read mid-upload, which used to surface as a vague network error.
+    let bytes: ArrayBuffer | null = null;
+    for (let attempt = 0; attempt < 3 && !bytes; attempt++) {
+      try { bytes = await file.arrayBuffer(); } catch { await new Promise((res) => setTimeout(res, 400)); }
+    }
+    if (!bytes || !bytes.byteLength) {
+      toast.error('Could not read this file. Close it in Word (or wait for OneDrive to finish syncing) and try again.');
+      setStage('select');
+      return;
+    }
+    const send = () => {
+      const form = new FormData();
+      form.append('file', new Blob([bytes!], { type: file.type || 'application/octet-stream' }), file.name);
+      form.append('useAI', String(useAI && aiReady));
+      if (reread) form.append('reread', reread);
+      return api<ParsedUpload>('/resumes/upload', { form });
+    };
     try {
       const started = Date.now();
-      const r = await api<ParsedUpload>('/resumes/upload', { form });
+      let r: ParsedUpload;
+      try {
+        r = await send();
+      } catch (e) {
+        // one automatic retry for transient failures (engine busy, network hiccup, server error)
+        if (e instanceof ApiError && (e.status === 0 || e.status >= 500 || e.status === 429)) {
+          await new Promise((res) => setTimeout(res, 800));
+          r = await send();
+        } else throw e;
+      }
       setResult(r);
       await new Promise((res) => setTimeout(res, Math.max(0, 1600 - (Date.now() - started))));
       setDoc(r.document);
       setTitle(r.document.personal.name ? `${r.document.personal.name.split(' ')[0]}’s Resume` : file.name.replace(/\.[^.]+$/, ''));
       setStage('review');
     } catch (e) {
+      reportClientError('resume upload', e);
       toast.error(errorMessage(e));
       setStage('select');
     }

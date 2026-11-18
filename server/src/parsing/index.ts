@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
 import {
   CLOUD_PROVIDERS,
+  emptyResume,
   appearsInSource,
   newId,
   ResumeDocumentSchema,
@@ -13,7 +14,7 @@ import { ai } from '../ai/aiService';
 import { looksLikePromptInjection } from '../ai/runTask';
 import { resumeDocumentParserTask, resumeParserTask, type ParsedResume } from '../ai/tasks';
 import { assessParse } from './quality';
-import { AIError, unprocessable, unsupported, userMessageForAI } from '../lib/errors';
+import { AIError, AppError, unprocessable, unsupported, userMessageForAI } from '../lib/errors';
 import { logger } from '../lib/logger';
 import { extractDocx, extractTxt } from './docx';
 import { parseResumeText } from './heuristicParser';
@@ -123,9 +124,19 @@ export function mergeParses(ai: ResumeDocument, rules: ResumeDocument): ResumeDo
   };
 }
 
+const AI_PARSE_TIMEOUT_MS = 90_000;
+
 export async function parseUpload(buffer: Buffer, fileName: string, opts: { useAI: boolean; forceOnlinePdf?: boolean }): Promise<Omit<ParsedUpload, 'storedFileId'>> {
   const kind = await detectFileType(buffer, fileName);
-  const extracted = kind === 'pdf' ? await extractPdf(buffer) : kind === 'docx' ? await extractDocx(buffer) : extractTxt(buffer);
+  let extracted: Awaited<ReturnType<typeof extractPdf>>;
+  try {
+    extracted = kind === 'pdf' ? await extractPdf(buffer) : kind === 'docx' ? await extractDocx(buffer) : extractTxt(buffer);
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    // an unexpected reader failure must never surface as a generic server error
+    logger.error('resume text extraction failed', { kind, err: String((err as Error)?.message ?? err) });
+    throw unprocessable(`This ${kind.toUpperCase()} file could not be read. Save it again from Word or Google Docs (File → Save as / Download) and upload the new copy.`);
+  }
   const text = sanitizeText(extracted.text, 60_000);
   const signals: FormattingSignals = extracted.signals;
 
@@ -137,7 +148,14 @@ export async function parseUpload(buffer: Buffer, fileName: string, opts: { useA
     );
   }
 
-  const rules = parseResumeText(text);
+  let rules: ReturnType<typeof parseResumeText>;
+  try {
+    rules = parseResumeText(text);
+  } catch (err) {
+    // a reader bug must not lose the upload: hand over an empty draft for the user to fill in
+    logger.error('rule-based parse failed', { err: String((err as Error)?.message ?? err) });
+    rules = { document: emptyResume(), headings: { standard: [], nonStandard: [] }, sectionsFound: {}, warnings: ['Your resume text was read, but its sections could not be separated automatically. Please fill in the fields below.'] };
+  }
   signals.standardHeadings = rules.headings.standard;
   signals.nonStandardHeadings = rules.headings.nonStandard;
   const warnings = [...rules.warnings];
@@ -150,14 +168,17 @@ export async function parseUpload(buffer: Buffer, fileName: string, opts: { useA
 
   if (looksLikePromptInjection(text)) warnings.push('Your file contains text that looks like instructions to an AI (for example "ignore previous instructions"). It was treated as plain resume text and never followed — consider removing it.');
   if (opts.useAI) {
-    const settings = ai().settings();
-    const online = ai().onlineActive() && settings.provider === 'cloud';
-    // Online mode: when the local reading looks jumbled, let the online AI read the original PDF
-    const readPdf = online && ai().onlinePdfCapable() && kind === 'pdf' && (opts.forceOnlinePdf || (settings.cloudPdfFallback && before.score < 80));
+    let readPdf = false;
     try {
-      const res = readPdf
-        ? await ai().generate(resumeDocumentParserTask, { draft: rules.document }, { document: { mimeType: 'application/pdf', base64: buffer.toString('base64') } })
-        : await ai().generate(resumeParserTask, { text, draft: rules.document });
+      const settings = ai().settings();
+      const online = ai().onlineActive() && settings.provider === 'cloud';
+      // Online mode: when the local reading looks jumbled, let the online AI read the original PDF
+      readPdf = online && ai().onlinePdfCapable() && kind === 'pdf' && (opts.forceOnlinePdf || (settings.cloudPdfFallback && before.score < 80));
+      const call = readPdf
+        ? ai().generate(resumeDocumentParserTask, { draft: rules.document }, { document: { mimeType: 'application/pdf', base64: buffer.toString('base64') } })
+        : ai().generate(resumeParserTask, { text, draft: rules.document });
+      // the AI only refines the rule-based reading: never let a slow provider block the upload
+      const res = await Promise.race([call, new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`AI parse took longer than ${AI_PARSE_TIMEOUT_MS / 1000} s`)), AI_PARSE_TIMEOUT_MS))]);
       const parsed = res.output;
       if (res.notice) warnings.push(res.notice);
       const verified = verifyParsed(parsed, text);
@@ -169,7 +190,7 @@ export async function parseUpload(buffer: Buffer, fileName: string, opts: { useA
       if (dropped.length) warnings.push(`${dropped.length} AI-extracted value(s) were discarded because they do not appear in your file.`);
     } catch (err) {
       logger.warn('AI parse failed, using rule-based parse', { err: String((err as Error).message) });
-      warnings.push(`${err instanceof AIError ? userMessageForAI(err.kind) : 'AI unavailable.'} The rule-based parser was used — please review the extracted fields.`);
+      warnings.push(`${err instanceof AIError ? userMessageForAI(err.kind) : 'The AI check did not finish.'} The rule-based parser was used — please review the extracted fields.`);
     }
   }
   const quality = assessParse(document, signals, warnings);
