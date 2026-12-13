@@ -1,7 +1,7 @@
 {
   "name": "@resumeforge/desktop",
   "productName": "ResumeForge AI",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Offline-first ATS resume engineer with a local AI (Ollama).",
   "author": "ResumeForge AI",
