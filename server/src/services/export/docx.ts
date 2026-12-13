@@ -43,9 +43,15 @@ export async function renderResumeDocx(doc: ResumeDocument): Promise<Buffer> {
 
   const entry = (e: RenderEntry) => {
     const runs: TextRun[] = [new TextRun({ text: e.heading, bold: true, size: hp(t.baseSize + 0.5), font })];
-    if (e.sub) runs.push(new TextRun({ text: ` — ${e.sub}`, size: hp(t.baseSize + 0.5), font }));
+    if (e.sub) runs.push(new TextRun({ text: ` | ${e.sub}`, size: hp(t.baseSize + 0.5), font }));
     if (e.right) runs.push(new TextRun({ text: `\t${e.right}`, size: hp(t.baseSize), color: '444444', font }));
     children.push(new Paragraph({ keepNext: true, spacing: { before: 60, after: 20 }, tabStops: [{ type: TabStopType.RIGHT, position: contentTw }], children: runs }));
+    if (e.line2 || e.right2) {
+      const second: TextRun[] = [];
+      if (e.line2) second.push(new TextRun({ text: e.line2, italics: true, size: hp(t.baseSize - 0.5), color: '444444', font }));
+      if (e.right2) second.push(new TextRun({ text: `\t${e.right2}`, italics: true, size: hp(t.baseSize - 0.5), color: '444444', font }));
+      children.push(new Paragraph({ keepNext: true, spacing: { after: 20 }, tabStops: [{ type: TabStopType.RIGHT, position: contentTw }], children: second }));
+    }
     if (e.meta) children.push(new Paragraph({ spacing: { after: 30 }, children: [new TextRun({ text: e.meta, italics: true, size: hp(t.baseSize - 0.5), color: '444444', font })] }));
     if (e.description) children.push(new Paragraph({ spacing: { after: 30 }, children: [new TextRun({ text: e.description, size: hp(t.baseSize), font })] }));
     for (const b of e.bullets) children.push(bullet(b));

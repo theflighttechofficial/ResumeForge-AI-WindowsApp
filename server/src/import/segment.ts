@@ -131,7 +131,8 @@ export function segmentEntries(ls: LogicalLine[]): Entry[] {
     }
     const e = cur!;
     // indented detail lines under a header without glyphs are the entry's points
-    if (e.bullets.length || (e.header && l.x > e.header.x + 4)) e.after.push(l);
+    // (a row with only right-column text, such as a location, is a detail of the header)
+    if (e.bullets.length || (e.header && l.leftText && l.x > e.header.x + 4)) e.after.push(l);
     else e.lines.push(l);
   });
   return entries;

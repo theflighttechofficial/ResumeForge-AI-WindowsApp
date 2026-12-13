@@ -6,11 +6,21 @@ import { TEMPLATES, contactLine, formatDateRange, withFont, type TemplateSpec } 
  * DOCX exporter all render from this, so content and reading order are identical
  * across preview and exports.
  */
+/**
+ * One entry, laid out the way most resumes are:
+ *   heading | sub ............................ right
+ *   line2 (italic) ........................... right2
+ *   meta (italic)
+ *   description
+ *   • bullets
+ */
 export interface RenderEntry {
   kind: 'entry';
   heading: string;
   sub: string;
   right: string;
+  line2: string;
+  right2: string;
   meta: string;
   description: string;
   bullets: string[];
@@ -41,7 +51,7 @@ export interface RenderModel {
 }
 
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
-const entry = (e: Partial<RenderEntry>): RenderEntry => ({ kind: 'entry', heading: '', sub: '', right: '', meta: '', description: '', bullets: [], ...e });
+const entry = (e: Partial<RenderEntry>): RenderEntry => ({ kind: 'entry', heading: '', sub: '', right: '', line2: '', right2: '', meta: '', description: '', bullets: [], ...e });
 
 export function headingText(title: string, spec: TemplateSpec): string {
   return spec.headingCase === 'upper' ? title.toUpperCase() : title;
@@ -51,24 +61,33 @@ export function buildRenderModel(doc: ResumeDocument): RenderModel {
   const spec = withFont(TEMPLATES[doc.layout.template] ?? TEMPLATES.classic, doc.layout.font ?? 'template');
   /** the date range, then a note written after it, e.g. "(expected)" */
   const dates = (start: string, end: string, current: boolean | undefined, note: string) => [formatDateRange(start, end, current), clean(note)].filter(Boolean).join(' ');
-  const expEntry = (e: Experience) =>
-    entry({
+  const expEntry = (e: Experience) => {
+    const when = dates(e.startDate, e.endDate, e.current, e.endNote);
+    // a venue (research) takes the date column when there are no dates
+    const right = when || clean(e.venue);
+    return entry({
       heading: clean(e.role) || clean(e.company),
       sub: e.role ? clean(e.company) : '',
-      right: dates(e.startDate, e.endDate, e.current, e.endNote),
-      meta: [clean(e.location), clean(e.venue)].filter(Boolean).join(' · '),
-      description: clean(e.subtitle),
+      right,
+      line2: clean(e.subtitle),
+      right2: [clean(e.location), when ? clean(e.venue) : ''].filter(Boolean).join(' · '),
       bullets: e.bullets.map(clean).filter(Boolean),
     });
-  const projEntry = (p: Project, right = '', extra = '') =>
-    entry({
+  };
+  const projEntry = (p: Project, right = '', extra = '') => {
+    const link = clean(p.link).replace(/^https?:\/\//, '');
+    const context = clean(p.context);
+    const r = right || link || context;
+    const rest = [link, context].filter((x) => x && x !== r);
+    return entry({
       heading: clean(p.name),
-      sub: extra || clean(p.context),
-      right,
-      meta: [p.technologies.length ? p.technologies.map(clean).join(', ') : '', clean(p.link).replace(/^https?:\/\//, '')].filter(Boolean).join(' · '),
-      description: clean(p.description),
+      sub: [extra, clean(p.description)].filter(Boolean).join(' — '),
+      right: r,
+      line2: p.technologies.map(clean).filter(Boolean).join(', '),
+      right2: rest.join(' · '),
       bullets: p.bullets.map(clean).filter(Boolean),
     });
+  };
   const sections: RenderSection[] = [];
   for (const key of visibleSections(doc)) {
     const items: RenderItem[] = [];
@@ -93,9 +112,19 @@ export function buildRenderModel(doc: ResumeDocument): RenderModel {
         break;
       case 'education':
         for (const ed of doc.education) {
-          const degree = [ed.degree, ed.field].map(clean).filter(Boolean).join(' in ');
-          const meta = [ed.location, ed.gpa && `${clean(ed.scoreLabel) || 'GPA'}: ${ed.gpa}`].map((x) => clean(x || '')).filter(Boolean).join(' · ');
-          items.push(entry({ heading: degree || clean(ed.institution), sub: degree ? clean(ed.institution) : '', right: dates(ed.startDate, ed.endDate, false, ed.endNote), meta, bullets: ed.details.map(clean).filter(Boolean) }));
+          const degree = [ed.degree, ed.field].map(clean).filter(Boolean).join(', ');
+          const score = ed.gpa.trim() ? `${clean(ed.scoreLabel) || 'GPA'}: ${clean(ed.gpa)}` : '';
+          const when = dates(ed.startDate, ed.endDate, false, ed.endNote);
+          const location = clean(ed.location);
+          // institution and location on the first row, degree, score and dates on the second
+          // (dates move up to the first row when there is no location)
+          items.push(entry({
+            heading: clean(ed.institution) || degree,
+            right: location || when,
+            line2: [ed.institution.trim() ? degree : '', score].filter(Boolean).join(' | '),
+            right2: location ? when : '',
+            bullets: ed.details.map(clean).filter(Boolean),
+          }));
         }
         break;
       case 'skills': {
@@ -123,7 +152,7 @@ export function buildRenderModel(doc: ResumeDocument): RenderModel {
         break;
       case 'volunteering':
         for (const v of doc.volunteering) {
-          items.push(entry({ heading: clean(v.role) || clean(v.organization), sub: v.role ? clean(v.organization) : '', right: formatDateRange(v.startDate, v.endDate), meta: clean(v.location), description: clean(v.subtitle), bullets: v.bullets.map(clean).filter(Boolean) }));
+          items.push(entry({ heading: clean(v.role) || clean(v.organization), sub: v.role ? clean(v.organization) : '', right: formatDateRange(v.startDate, v.endDate), line2: clean(v.subtitle), right2: clean(v.location), bullets: v.bullets.map(clean).filter(Boolean) }));
         }
         break;
       case 'customSections':

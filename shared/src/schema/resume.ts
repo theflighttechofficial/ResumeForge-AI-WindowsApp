@@ -200,6 +200,8 @@ export const LayoutSchema = z.object({
   margins: z.enum(['narrow', 'normal', 'wide']).default('normal'),
   /** standard ATS-safe font family; "template" keeps the template's own choice */
   font: z.enum(['template', 'sans', 'serif']).default('template'),
+  /** page count of the imported file: exports tighten spacing (within limits) to stay within it */
+  targetPages: z.number().int().min(1).max(10).nullable().default(null),
 });
 
 export const MARGIN_PT: Record<'narrow' | 'normal' | 'wide', number> = { narrow: 36, normal: 54, wide: 72 };

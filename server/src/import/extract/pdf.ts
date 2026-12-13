@@ -118,6 +118,39 @@ function buildLines(items: Item[], region: Region, page: number, pageH: number, 
     }
     // cells starting past 60 % of the column are the right column; the rest is left text
     const firstRight = cells.findIndex((c, k) => k > 0 && c.x >= region.left + width * 0.6);
+    // a single short cell pushed against the right edge (a location or date on its own row)
+    // belongs to the right column too
+    const rightOnly = cells.length === 1 && cells[0].x >= region.left + width * 0.6 && region.right - cells[0].x1 <= avgChar * 2 && !stripBulletGlyph(cells[0].text.trim());
+    if (rightOnly) {
+      const c = cells[0];
+      const rightPart = c.text.replace(/\s+/g, ' ').trim();
+      if (!rightPart) continue;
+      lines.push({
+        text: rightPart,
+        leftText: '',
+        rightText: rightPart,
+        rightParts: [rightPart],
+        runs: [],
+        x: c.x,
+        glyphX: null,
+        y: pageH - g.y,
+        fontSize,
+        bold: c.runs.every((r) => !r.text.trim() || r.bold),
+        leadBold: Boolean(c.runs.find((r) => r.text.trim())?.bold),
+        italic: c.runs.every((r) => !r.text.trim() || r.italic),
+        page,
+        startsWithBulletGlyph: false,
+        indent: 0,
+        block,
+        gapAbove: Infinity,
+        hardBreak: false,
+        headingStyle: false,
+        x1: c.x,
+        columnLeft: region.left,
+        columnRight: region.right,
+      });
+      continue;
+    }
     const leftCells = firstRight > 0 ? cells.slice(0, firstRight) : cells;
     const rightCells = firstRight > 0 ? cells.slice(firstRight) : [];
     let runs: Run[] = [];

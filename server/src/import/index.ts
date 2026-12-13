@@ -25,6 +25,8 @@ export async function extractLines(buffer: Buffer, kind: ImportKind): Promise<Im
 /** Builds the document from extracted lines and checks it against them. */
 export function buildFromLines(extracted: ImportResult['extracted'], overrides?: BuildOverrides): ImportResult {
   const built = buildDocument(extracted.lines, overrides);
+  // a PDF's page count is the length the export should keep (DOCX/TXT have no fixed pages)
+  if (extracted.source === 'pdf' && extracted.pages > 0) built.document.layout.targetPages = Math.min(10, extracted.pages);
   return { ...built, extracted, fidelity: checkFidelity(extracted.lines, built.headingLines, built.document, built.consumedLabels) };
 }
 

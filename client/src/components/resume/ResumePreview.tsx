@@ -11,10 +11,16 @@ function Entry({ e, base, lineGap }: { e: RenderEntry; base: number; lineGap: nu
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'baseline' }}>
         <div style={{ fontSize: `${base + 0.5}pt` }}>
           <strong>{e.heading}</strong>
-          {e.sub && <span> — {e.sub}</span>}
+          {e.sub && <span> | {e.sub}</span>}
         </div>
         {e.right && <div style={{ fontSize: `${base}pt`, color: '#444', whiteSpace: 'nowrap' }}>{e.right}</div>}
       </div>
+      {(e.line2 || e.right2) && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'baseline', fontStyle: 'italic', color: '#444', fontSize: `${base - 0.5}pt` }}>
+          <div>{e.line2}</div>
+          {e.right2 && <div style={{ whiteSpace: 'nowrap' }}>{e.right2}</div>}
+        </div>
+      )}
       {e.meta && <div style={{ fontStyle: 'italic', color: '#444', fontSize: `${base - 0.5}pt` }}>{e.meta}</div>}
       {e.description && <div style={{ marginTop: 1 }}>{e.description}</div>}
       {e.bullets.length > 0 && (

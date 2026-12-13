@@ -1,6 +1,7 @@
 import { allSkills, buildRenderModel, headingText, type ExportValidationResult, type ResumeDocument } from '@resumeforge/shared';
 import { extractPdf } from '../../parsing/pdf';
 import { parseResumeText } from '../../parsing/heuristicParser';
+import { importResume } from '../../import';
 
 export type ExportValidation = ExportValidationResult;
 
@@ -31,8 +32,13 @@ export async function validateGeneratedPdf(buffer: Buffer, doc: ResumeDocument):
   checks.push({ id: 'images', label: 'No images', ok: (signals.images ?? 0) === 0, detail: `${signals.images ?? 0} image(s)` });
   checks.push({ id: 'columns', label: 'Single-column reading order', ok: !signals.multiColumn, detail: signals.multiColumn ? 'Multiple columns detected' : 'Single column' });
 
-  // Round-trip: our parser should recover the same structure an ATS would
-  const parsed = parseResumeText(text).document;
+  // Round-trip: our importer should recover the same structure an ATS would
+  let parsed;
+  try {
+    parsed = (await importResume(buffer, 'pdf')).document;
+  } catch {
+    parsed = parseResumeText(text).document;
+  }
   const visible = new Set(model.sections.map((s) => s.key));
   if (visible.has('experience')) checks.push({ id: 'roundtrip-exp', label: 'Experience entries re-parsed', ok: parsed.experience.length >= doc.experience.length, detail: `${parsed.experience.length}/${doc.experience.length} roles` });
   if (visible.has('skills')) {
