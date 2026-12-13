@@ -1,0 +1,75 @@
+{
+  "personal": {
+    "name": "Rohan Das",
+    "email": "rohan.das@example.in",
+    "phone": "+91 97000 31415",
+    "location": "Kolkata, India"
+  },
+  "summary": "Electronics student who likes embedded systems and test automation.",
+  "experience": [],
+  "internships": [
+    {
+      "company": "Voltra Motors",
+      "role": "Embedded Systems Intern",
+      "subtitle": "",
+      "location": "",
+      "startDate": "May 2025",
+      "endDate": "Jul 2025",
+      "current": false,
+      "bullets": [
+        "Wrote CAN bus diagnostics for the battery management unit in C.",
+        "Automated 120 bench tests with Python and a USB relay board."
+      ]
+    },
+    {
+      "company": "Signal Grid",
+      "role": "Test Automation Intern",
+      "subtitle": "",
+      "location": "",
+      "startDate": "Dec 2024",
+      "endDate": "Jan 2025",
+      "current": false,
+      "bullets": [
+        "Added hardware-in-the-loop checks to the nightly firmware build."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "SoilSense",
+      "description": "LoRa soil-moisture network",
+      "context": "2024",
+      "bullets": [
+        "Ran 12 solar-powered sensor nodes for 3 months on one charge each."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "institution": "Jadavpur University",
+      "degree": "B.E.",
+      "field": "Electronics and Telecommunication",
+      "location": "",
+      "startDate": "2022",
+      "endDate": "2026",
+      "gpa": "",
+      "scoreLabel": "",
+      "details": []
+    }
+  ],
+  "certifications": [
+    {
+      "name": "Embedded C Programming",
+      "issuer": "NPTEL",
+      "date": "2024"
+    }
+  ],
+  "customSections": [],
+  "sectionOrder": [
+    "summary",
+    "internships",
+    "projects",
+    "education",
+    "certifications"
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "personal": {
+    "name": "Nisha Verma",
+    "email": "nisha.verma@example.com",
+    "phone": "+91 99887 66554",
+    "location": "Hyderabad, India"
+  },
+  "experience": [
+    {
+      "company": "Lumen Health",
+      "role": "Product Analyst",
+      "subtitle": "",
+      "location": "Hyderabad, India",
+      "startDate": "Aug 2023",
+      "endDate": "Present",
+      "current": true,
+      "bullets": [
+        "Built the activation funnel dashboard used in every weekly product review.",
+        "Designed 9 A/B tests on onboarding; 3 shipped and raised activation by 7%."
+      ]
+    },
+    {
+      "company": "Quanta Retail",
+      "role": "Analytics Intern",
+      "subtitle": "",
+      "location": "Remote",
+      "startDate": "Jan 2023",
+      "endDate": "Jun 2023",
+      "current": false,
+      "bullets": [
+        "Cleaned 3 years of loyalty-card data in pandas for a churn study."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "institution": "University of Hyderabad",
+      "degree": "B.Sc.",
+      "field": "Statistics",
+      "location": "",
+      "startDate": "2019",
+      "endDate": "2023",
+      "gpa": "",
+      "scoreLabel": "",
+      "details": []
+    }
+  ],
+  "skills": {
+    "categories": [
+      {
+        "label": "Analysis",
+        "items": [
+          "SQL",
+          "Python",
+          "pandas",
+          "Excel"
+        ]
+      },
+      {
+        "label": "Product",
+        "items": [
+          "Amplitude",
+          "Mixpanel",
+          "Figma"
+        ]
+      }
+    ]
+  },
+  "customSections": [],
+  "sectionOrder": [
+    "experience",
+    "education",
+    "skills"
+  ]
+}

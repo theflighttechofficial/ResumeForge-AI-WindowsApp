@@ -90,6 +90,10 @@ describe('education', () => {
     expect(parseDegreeLine('B.Tech, Computer Science and Engineering (AI and Data Analytics)  |  CGPA: 8.5 / 10')).toEqual({ degree: 'B.Tech', field: 'Computer Science and Engineering (AI and Data Analytics)', scoreLabel: 'CGPA', score: '8.5 / 10', rest: [] });
     expect(parseDegreeLine('Bachelor of Technology in Computer Science, GPA: 3.8/4.0')).toMatchObject({ degree: 'Bachelor of Technology', field: 'Computer Science', scoreLabel: 'GPA', score: '3.8/4.0' });
     expect(parseDegreeLine('M.S. – Data Science')).toMatchObject({ degree: 'M.S.', field: 'Data Science' });
+    expect(parseDegreeLine('B.S. Industrial Engineering')).toMatchObject({ degree: 'B.S.', field: 'Industrial Engineering' });
+    expect(parseDegreeLine('MBA Finance')).toMatchObject({ degree: 'MBA', field: 'Finance' });
+    expect(parseDegreeLine('Bachelor Science')).toMatchObject({ degree: 'Bachelor Science', field: '' });
+    expect(parseDegreeLine('Class XII')).toMatchObject({ degree: 'Class XII', field: '' });
     expect(extractScore('Percentage: 92.4%')).toMatchObject({ label: 'Percentage', value: '92.4%' });
     expect(extractScore('8.7/10 CGPA')).toMatchObject({ label: 'CGPA', value: '8.7/10' });
   });

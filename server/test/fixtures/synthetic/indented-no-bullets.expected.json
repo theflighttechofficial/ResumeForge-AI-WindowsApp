@@ -1,0 +1,66 @@
+{
+  "personal": {
+    "name": "Kavya Iyer",
+    "email": "kavya.iyer@example.com",
+    "phone": "+91 98450 77001",
+    "location": "Bengaluru, India"
+  },
+  "experience": [
+    {
+      "company": "Pixel Forge Studio",
+      "role": "Frontend Developer",
+      "subtitle": "",
+      "location": "",
+      "startDate": "Mar 2023",
+      "endDate": "Present",
+      "current": true,
+      "bullets": [
+        "Shipped a design system of 40 React components used by 6 product teams.",
+        "Moved the main dashboard to server-side rendering and halved the time to first paint on low-end phones."
+      ]
+    },
+    {
+      "company": "Kite Labs",
+      "role": "Web Developer Intern",
+      "subtitle": "",
+      "location": "",
+      "startDate": "Jun 2022",
+      "endDate": "Dec 2022",
+      "current": false,
+      "bullets": [
+        "Built the signup flow with form validation and analytics events."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Tidepool",
+      "description": "Offline-first notes app",
+      "context": "2024",
+      "link": "",
+      "technologies": [],
+      "bullets": [
+        "Syncs notes through CRDTs so edits made offline merge without conflicts."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "institution": "PES University",
+      "degree": "B.Tech",
+      "field": "Computer Science",
+      "location": "",
+      "startDate": "2018",
+      "endDate": "2022",
+      "gpa": "",
+      "scoreLabel": "",
+      "details": []
+    }
+  ],
+  "customSections": [],
+  "sectionOrder": [
+    "experience",
+    "projects",
+    "education"
+  ]
+}

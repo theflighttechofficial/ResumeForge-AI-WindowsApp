@@ -1,0 +1,69 @@
+{
+  "personal": {
+    "name": "Meera Krishnan",
+    "email": "meera.k@example.net",
+    "phone": "+1 415 555 0142",
+    "location": "San Jose, CA"
+  },
+  "summary": "Operations analyst who turns warehouse data into weekly decisions.",
+  "experience": [
+    {
+      "company": "Northwind Traders",
+      "role": "Operations Analyst",
+      "subtitle": "",
+      "location": "",
+      "startDate": "Jan 2023",
+      "endDate": "Present",
+      "current": true,
+      "bullets": [
+        "Rebuilt the replenishment model in SQL, lowering stock-outs by 18%.",
+        "Owns the weekly operations review deck for 4 regional managers."
+      ]
+    },
+    {
+      "company": "Globex Corporation",
+      "role": "Business Analyst Intern",
+      "subtitle": "",
+      "location": "",
+      "startDate": "May 2022",
+      "endDate": "Aug 2022",
+      "current": false,
+      "bullets": [
+        "Mapped the returns process and removed 2 manual approval steps."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "institution": "San Jose State University",
+      "degree": "B.S.",
+      "field": "Industrial Engineering",
+      "location": "",
+      "startDate": "2018",
+      "endDate": "2022",
+      "gpa": "",
+      "scoreLabel": "",
+      "details": []
+    }
+  ],
+  "skills": {
+    "categories": [
+      {
+        "label": "Tools",
+        "items": [
+          "SQL",
+          "Tableau",
+          "Excel",
+          "Python"
+        ]
+      }
+    ]
+  },
+  "customSections": [],
+  "sectionOrder": [
+    "summary",
+    "experience",
+    "education",
+    "skills"
+  ]
+}

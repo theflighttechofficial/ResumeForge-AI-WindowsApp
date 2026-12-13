@@ -1,0 +1,78 @@
+{
+  "personal": {
+    "name": "Arjun Mehta",
+    "email": "arjun.mehta@example.org",
+    "phone": "+91 90031 44120",
+    "location": "Pune, India"
+  },
+  "summary": "",
+  "education": [
+    {
+      "institution": "College of Engineering Pune",
+      "degree": "B.E.",
+      "field": "Mechanical Engineering",
+      "location": "",
+      "startDate": "2021",
+      "endDate": "2025",
+      "gpa": "8.1 / 10",
+      "scoreLabel": "GPA",
+      "details": []
+    }
+  ],
+  "experience": [
+    {
+      "company": "Orbit Logistics",
+      "role": "Data Engineering Intern",
+      "subtitle": "",
+      "location": "",
+      "startDate": "Jun 2024",
+      "endDate": "Aug 2024",
+      "current": false,
+      "bullets": [
+        "Built Airflow jobs that load 2 million shipment events a day into BigQuery.",
+        "Cut the nightly reporting run from 3 hours to 25 minutes."
+      ]
+    },
+    {
+      "company": "Fluid Dynamics Lab",
+      "role": "Research Assistant",
+      "subtitle": "",
+      "location": "",
+      "startDate": "Dec 2023",
+      "endDate": "Jan 2024",
+      "current": false,
+      "bullets": [
+        "Labelled 1,800 wind-tunnel images for a turbulence classifier."
+      ]
+    }
+  ],
+  "skills": {
+    "categories": [
+      {
+        "label": "Languages",
+        "items": [
+          "Python",
+          "SQL",
+          "Go"
+        ]
+      },
+      {
+        "label": "Data",
+        "items": [
+          "Airflow",
+          "BigQuery",
+          "dbt",
+          "Spark"
+        ]
+      }
+    ]
+  },
+  "projects": [],
+  "internships": [],
+  "customSections": [],
+  "sectionOrder": [
+    "education",
+    "experience",
+    "skills"
+  ]
+}

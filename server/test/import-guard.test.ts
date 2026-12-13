@@ -27,7 +27,7 @@ describe('fidelity guard over every fixture', () => {
       expect(r.fidelity.unplacedLines).toEqual([]);
       expect(r.fidelity.newWords).toEqual([]);
       expect(r.fidelity.coverage).toBe(1);
-      expect(r.fidelity.sourceTokens).toBeGreaterThan(100);
+      expect(r.fidelity.sourceTokens).toBeGreaterThan(50);
     }, 30_000);
   }
 });

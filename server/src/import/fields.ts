@@ -203,7 +203,14 @@ export function parseDegreeLine(text: string): DegreeLine {
   } else if (dash.length === 2 && DEGREE_RE.test(dash[0])) {
     out.degree = dash[0];
     out.field = dash[1];
-  } else out.degree = main.trim();
+  } else {
+    // an abbreviated degree written straight before the field: "B.S. Industrial Engineering"
+    const abbr = /^([A-Z][A-Za-z]*(?:\.[A-Za-z]+)*\.?)\s+([A-Z(].*)$/.exec(main.trim());
+    if (abbr && abbr[1].length <= 7 && DEGREE_RE.test(abbr[1]) && !/^(bachelor|master|doctor|diploma|associate|class)/i.test(abbr[1])) {
+      out.degree = abbr[1];
+      out.field = abbr[2].trim();
+    } else out.degree = main.trim();
+  }
   return out;
 }
 

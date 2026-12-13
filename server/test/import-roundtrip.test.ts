@@ -57,10 +57,10 @@ describe('export length', () => {
 });
 
 describe('round trip over the corpus', () => {
-  const files = readdirSync(path.join(root, 'resumes')).filter((f) => f.endsWith('.pdf'));
-  for (const f of files) {
-    it(`${f}: the re-imported export matches the first import`, async () => {
-      const first = await importResume(read('resumes', f), 'pdf');
+  const files = ['resumes', 'synthetic'].flatMap((d) => readdirSync(path.join(root, d)).filter((f) => f.endsWith('.pdf')).map((f) => [d, f] as const));
+  for (const [d, f] of files) {
+    it(`${d}/${f}: the re-imported export matches the first import`, async () => {
+      const first = await importResume(read(d, f), 'pdf');
       const pdf = await renderResumePdf(first.document);
       expect(await pagesOf(pdf)).toBeLessThanOrEqual(first.extracted.pages);
       const again = await importResume(pdf, 'pdf');
