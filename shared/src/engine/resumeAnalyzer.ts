@@ -1,4 +1,4 @@
-import { entryItems, isSectionEmpty, projectItems, SECTION_KEYS, workEntries, type ResumeDocument } from '../schema/resume';
+import { allSkills, entryItems, isSectionEmpty, projectItems, SECTION_KEYS, workEntries, type ResumeDocument } from '../schema/resume';
 import type {
   BulletInsight,
   BulletIssue,
@@ -30,7 +30,7 @@ import {
 // ---------------------------------------------------------------------------
 
 export function analyzeBullets(doc: ResumeDocument): BulletInsight[] {
-  const hasTechProfile = doc.skills.technical.length + doc.skills.tools.length > 0;
+  const hasTechProfile = allSkills(doc).length - doc.skills.softSkills.length > 0;
   const frags = bulletFragments(doc);
   const tokenSets = frags.map((f) => new Set(contentTokens(f.text)));
   return frags.map((f, i) => {
@@ -114,7 +114,7 @@ export function analyzeRedundancy(doc: ResumeDocument, bullets: BulletInsight[])
     }
   }
 
-  const all = [...doc.skills.technical, ...doc.skills.tools, ...doc.skills.softSkills].map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const all = allSkills(doc).map((s) => s.trim().toLowerCase()).filter(Boolean);
   const counts = new Map<string, number>();
   for (const s of all) counts.set(s, (counts.get(s) ?? 0) + 1);
   const repeatedSkills = [...counts.entries()].filter(([, c]) => c > 1).map(([s]) => s);
@@ -208,7 +208,7 @@ export function analyzeStructure(doc: ResumeDocument, level: LengthReport['exper
   const p = doc.personal;
   const work = workEntries(doc);
   const contactOk = Boolean(p.name.trim() && p.email.trim() && (p.phone.trim() || p.linkedin.trim()));
-  const hasSkills = doc.skills.technical.length + doc.skills.tools.length + doc.skills.softSkills.length > 0;
+  const hasSkills = allSkills(doc).length > 0;
   const early = level === 'student' || level === 'entry';
   return [
     { key: 'contact', label: 'Contact information', present: contactOk, required: true, note: contactOk ? undefined : 'Name, email and a phone number or LinkedIn are expected.' },

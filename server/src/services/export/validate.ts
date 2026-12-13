@@ -1,4 +1,4 @@
-import { buildRenderModel, headingText, type ExportValidationResult, type ResumeDocument } from '@resumeforge/shared';
+import { allSkills, buildRenderModel, headingText, type ExportValidationResult, type ResumeDocument } from '@resumeforge/shared';
 import { extractPdf } from '../../parsing/pdf';
 import { parseResumeText } from '../../parsing/heuristicParser';
 
@@ -23,7 +23,7 @@ export async function validateGeneratedPdf(buffer: Buffer, doc: ResumeDocument):
   // Section headings appear, in the intended order
   // match whole heading LINES so words like "experience" inside the summary don't count
   const lines = text.split('\n').map((l) => l.trim().toUpperCase());
-  const positions = model.sections.map((s) => ({ title: s.title, pos: lines.indexOf(headingText(s.title, model.template).trim().toUpperCase()) }));
+  const positions = model.sections.filter((s) => s.title).map((s) => ({ title: s.title, pos: lines.indexOf(headingText(s.title, model.template).trim().toUpperCase()) }));
   const missing = positions.filter((p) => p.pos < 0).map((p) => p.title);
   const ordered = positions.filter((p) => p.pos >= 0).every((p, i, arr) => i === 0 || p.pos > arr[i - 1].pos);
   checks.push({ id: 'headings', label: 'Section headings in reading order', ok: missing.length === 0 && ordered, detail: missing.length ? `Missing: ${missing.join(', ')}` : `${positions.length} headings, correct order` });
@@ -36,8 +36,8 @@ export async function validateGeneratedPdf(buffer: Buffer, doc: ResumeDocument):
   const visible = new Set(model.sections.map((s) => s.key));
   if (visible.has('experience')) checks.push({ id: 'roundtrip-exp', label: 'Experience entries re-parsed', ok: parsed.experience.length >= doc.experience.length, detail: `${parsed.experience.length}/${doc.experience.length} roles` });
   if (visible.has('skills')) {
-    const want = doc.skills.technical.length + doc.skills.tools.length + doc.skills.softSkills.length;
-    const got = parsed.skills.technical.length + parsed.skills.tools.length + parsed.skills.softSkills.length;
+    const want = allSkills(doc).length;
+    const got = allSkills(parsed).length;
     checks.push({ id: 'roundtrip-skills', label: 'Skills re-parsed', ok: got >= Math.floor(want * 0.9), detail: `${got}/${want} skills` });
   }
   return { passed: checks.every((c) => c.ok), pages: signals.pages ?? 1, checks };

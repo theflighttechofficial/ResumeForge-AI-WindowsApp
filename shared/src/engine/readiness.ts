@@ -20,7 +20,7 @@ import type {
   StuffingReport,
   SummaryInsight,
 } from '../schema/analysis';
-import { BULLET_SECTIONS, entryItems, normalizeLayout, projectItems, provenanceKey, workEntries } from '../schema/resume';
+import { allSkills, BULLET_SECTIONS, entryItems, normalizeLayout, projectItems, provenanceKey, workEntries } from '../schema/resume';
 import { resumeFragments, resumeToText } from './corpus';
 import { findTerms, HARD_SKILL_CATEGORIES } from './taxonomy';
 import { clamp, round1, words } from './text';
@@ -107,8 +107,8 @@ export function detectStuffing(doc: ResumeDocument): StuffingReport {
     const w = words(f.text).length;
     if (n >= 5 && w / n < 3) details.push(`A ${f.kind === 'summary' ? 'summary' : 'bullet'} in ${f.label} reads like a keyword list rather than a description of work.`);
   }
-  const allSkills = doc.skills.technical.length + doc.skills.tools.length + doc.skills.softSkills.length;
-  if (allSkills > 45) details.push(`Your Skills section lists ${allSkills} items — very long lists read as keyword stuffing.`);
+  const skillCount = allSkills(doc).length;
+  if (skillCount > 45) details.push(`Your Skills section lists ${skillCount} items — very long lists read as keyword stuffing.`);
   return { flagged: details.length > 0, details: details.slice(0, 5) };
 }
 
@@ -145,7 +145,7 @@ export function evaluateReadiness(i: ReadinessInput): ReadinessReport {
   const p = doc.personal;
   const hasJob = Boolean(match && job);
   const student = i.studentMode ?? i.length.experienceLevel === 'student';
-  const hasSkills = doc.skills.technical.length + doc.skills.tools.length + doc.skills.softSkills.length > 0;
+  const hasSkills = allSkills(doc).length > 0;
   const fromFile = signals.source !== 'builder';
 
   // ======================= 1. Parsing compatibility (20) =======================

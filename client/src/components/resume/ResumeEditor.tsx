@@ -1,11 +1,13 @@
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
 import {
+  allSkills,
   newId,
   normalizeLayout,
   SECTION_LABELS,
   type EntrySection as EntrySectionKey,
   type Hackathon,
+  type LowConfidenceField,
   type Project,
   type ProjectSection as ProjectSectionKey,
   type ResumeDocument,
@@ -20,6 +22,19 @@ import { BulletListEditor } from './BulletListEditor';
 import { SummaryGeneratorDialog } from './AssistDialogs';
 
 export type Updater = (recipe: (draft: ResumeDocument) => void) => void;
+
+/** Fields the importer placed with low confidence: "<section>:<item id>:<field>" -> reason. */
+const LowConfidence = createContext<Map<string, string>>(new Map());
+
+/** A Field that is highlighted when the importer was unsure about its value. */
+function CheckField({ path, label, hint, className, htmlFor, children }: { path: string; label: string; hint?: ReactNode; className?: string; htmlFor?: string; children: ReactNode }) {
+  const reason = useContext(LowConfidence).get(path);
+  return (
+    <Field label={label} htmlFor={htmlFor} className={cn(className, reason && 'rounded-md bg-warning/8 p-1.5 ring-2 ring-warning/50')} hint={reason ? <span className="text-warning">Check this field: {reason}.</span> : hint}>
+      {children}
+    </Field>
+  );
+}
 
 export interface EditorContext {
   versionId: string | null;
@@ -94,14 +109,23 @@ function EntrySection({ section, doc, update, ctx, hidden, onToggle }: { section
       {list.map((e, i) => (
         <ItemCard key={e.id} title={e.role} subtitle={e.company} onUp={i > 0 ? () => update((d) => moveIn(d[section], i, -1)) : undefined} onDown={i < list.length - 1 ? () => update((d) => moveIn(d[section], i, 1)) : undefined} onRemove={() => update((d) => { d[section].splice(i, 1); })}>
           <div className={grid2}>
-            <Field label={c.title}><Input value={e.role} onChange={(ev) => update((d) => { d[section][i].role = ev.target.value; })} placeholder={c.titlePh} /></Field>
-            <Field label={c.org}><Input value={e.company} onChange={(ev) => update((d) => { d[section][i].company = ev.target.value; })} placeholder={c.orgPh} /></Field>
-            <Field label="Location"><Input value={e.location} onChange={(ev) => update((d) => { d[section][i].location = ev.target.value; })} placeholder="Chennai, India" /></Field>
-            <div className="grid grid-cols-2 gap-2">
-              <Field label="Start"><Input value={e.startDate} onChange={(ev) => update((d) => { d[section][i].startDate = ev.target.value; })} placeholder="Jan 2025" /></Field>
+            <CheckField path={`${section}:${e.id}:role`} label={c.title}><Input value={e.role} onChange={(ev) => update((d) => { d[section][i].role = ev.target.value; })} placeholder={c.titlePh} /></CheckField>
+            <CheckField path={`${section}:${e.id}:company`} label={c.org}><Input value={e.company} onChange={(ev) => update((d) => { d[section][i].company = ev.target.value; })} placeholder={c.orgPh} /></CheckField>
+            <CheckField path={`${section}:${e.id}:location`} label="Location"><Input value={e.location} onChange={(ev) => update((d) => { d[section][i].location = ev.target.value; })} placeholder="Chennai, India" /></CheckField>
+            <div className="grid grid-cols-[1fr_1fr_0.8fr] gap-2">
+              <CheckField path={`${section}:${e.id}:dates`} label="Start"><Input value={e.startDate} onChange={(ev) => update((d) => { d[section][i].startDate = ev.target.value; })} placeholder="Jan 2025" /></CheckField>
               <Field label="End"><Input value={e.current ? 'Present' : e.endDate} disabled={e.current} onChange={(ev) => update((d) => { d[section][i].endDate = ev.target.value; })} placeholder="Jun 2025" /></Field>
+              <Field label="Note"><Input value={e.endNote} onChange={(ev) => update((d) => { d[section][i].endNote = ev.target.value; })} placeholder="(expected)" aria-label="Note after the end date" /></Field>
             </div>
           </div>
+          <CheckField path={`${section}:${e.id}:subtitle`} label="Line under the title (optional)" hint="A department, team or project name shown under the title.">
+            <Input value={e.subtitle} onChange={(ev) => update((d) => { d[section][i].subtitle = ev.target.value; })} placeholder="Project: Demand forecasting" />
+          </CheckField>
+          {(section === 'research' || e.venue) && (
+            <CheckField path={`${section}:${e.id}:venue`} label="Venue / status (optional)">
+              <Input value={e.venue} onChange={(ev) => update((d) => { d[section][i].venue = ev.target.value; })} placeholder="Submitted to …" />
+            </CheckField>
+          )}
           <label className="flex items-center gap-2 text-sm"><Switch checked={e.current} onCheckedChange={(v) => update((d) => { d[section][i].current = v; })} /> {c.current}</label>
           <Field label="Bullets" hint="Action + Task + Technology + Impact. The dot shows an instant quality check; the wand asks the local AI for truth-checked rewrites.">
             <BulletListEditor bullets={e.bullets} onChange={(b) => update((d) => { d[section][i].bullets = b; })} versionId={vid} itemId={e.id} jobId={ctx.jobId} flush={ctx.flush} />
@@ -130,8 +154,11 @@ function ProjectSection({ section, doc, update, ctx, hidden, onToggle }: { secti
       {list.map((p, i) => (
         <ItemCard key={p.id} title={p.name} subtitle={section === 'hackathons' ? p.event : p.technologies.slice(0, 3).join(', ')} onUp={i > 0 ? () => update((d) => moveIn(d[section] as Project[], i, -1)) : undefined} onDown={i < list.length - 1 ? () => update((d) => moveIn(d[section] as Project[], i, 1)) : undefined} onRemove={() => update((d) => { (d[section] as Project[]).splice(i, 1); })}>
           <div className={grid2}>
-            <Field label={c.name}><Input value={p.name} onChange={(ev) => set(i, 'name', ev.target.value)} /></Field>
-            <Field label="Link (optional)"><Input value={p.link} onChange={(ev) => set(i, 'link', ev.target.value)} placeholder="github.com/you/project" /></Field>
+            <CheckField path={`${section}:${p.id}:name`} label={c.name}><Input value={p.name} onChange={(ev) => set(i, 'name', ev.target.value)} /></CheckField>
+            <CheckField path={`${section}:${p.id}:link`} label="Link (optional)"><Input value={p.link} onChange={(ev) => set(i, 'link', ev.target.value)} placeholder="github.com/you/project" /></CheckField>
+            {section !== 'hackathons' && (
+              <CheckField path={`${section}:${p.id}:context`} label="Context (optional)" className="sm:col-span-2"><Input value={p.context} onChange={(ev) => set(i, 'context', ev.target.value)} placeholder="Personal project, 2026" /></CheckField>
+            )}
             {section === 'hackathons' && (
               <>
                 <Field label="Event"><Input value={p.event ?? ''} onChange={(ev) => set(i, 'event', ev.target.value)} placeholder="Smart India Hackathon 2025" /></Field>
@@ -142,8 +169,8 @@ function ProjectSection({ section, doc, update, ctx, hidden, onToggle }: { secti
               </>
             )}
           </div>
-          <Field label={c.desc}><Input value={p.description} onChange={(ev) => set(i, 'description', ev.target.value)} /></Field>
-          <Field label="Technologies"><TagInput value={p.technologies} onChange={(v) => set(i, 'technologies', v)} ariaLabel="Technologies" /></Field>
+          <CheckField path={`${section}:${p.id}:description`} label={c.desc}><AutoTextarea value={p.description} onChange={(v) => set(i, 'description', v)} aria-label={c.desc} /></CheckField>
+          <CheckField path={`${section}:${p.id}:technologies`} label="Technologies"><TagInput value={p.technologies} onChange={(v) => set(i, 'technologies', v)} ariaLabel="Technologies" /></CheckField>
           <Field label={section === 'openSource' ? 'Your contributions' : 'Bullets'}><BulletListEditor bullets={p.bullets} onChange={(b) => set(i, 'bullets', b)} versionId={vid} itemId={p.id} jobId={ctx.jobId} flush={ctx.flush} /></Field>
         </ItemCard>
       ))}
@@ -155,7 +182,8 @@ function ProjectSection({ section, doc, update, ctx, hidden, onToggle }: { secti
   );
 }
 
-export function ResumeEditor({ doc, update, ctx }: { doc: ResumeDocument; update: Updater; ctx: EditorContext }) {
+export function ResumeEditor({ doc, update, ctx, lowConfidence }: { doc: ResumeDocument; update: Updater; ctx: EditorContext; lowConfidence?: LowConfidenceField[] }) {
+  const flagged = useMemo(() => new Map((lowConfidence ?? []).map((c) => [c.path, c.reason])), [lowConfidence]);
   const layout = normalizeLayout(doc.layout);
   const hidden = (k: SectionKey) => layout.hiddenSections.includes(k);
   const toggle = (k: SectionKey) => update((d) => {
@@ -192,15 +220,19 @@ export function ResumeEditor({ doc, update, ctx }: { doc: ResumeDocument; update
         {doc.education.map((e, i) => (
           <ItemCard key={e.id} title={e.institution} subtitle={[e.degree, e.field].filter(Boolean).join(' ')} onUp={i > 0 ? () => update((d) => moveIn(d.education, i, -1)) : undefined} onDown={i < doc.education.length - 1 ? () => update((d) => moveIn(d.education, i, 1)) : undefined} onRemove={() => update((d) => { d.education.splice(i, 1); })}>
             <div className={grid2}>
-              <Field label="Institution"><Input value={e.institution} onChange={(ev) => update((d) => { d.education[i].institution = ev.target.value; })} /></Field>
-              <Field label="Degree"><Input value={e.degree} onChange={(ev) => update((d) => { d.education[i].degree = ev.target.value; })} placeholder="B.Tech" /></Field>
-              <Field label="Field of study"><Input value={e.field} onChange={(ev) => update((d) => { d.education[i].field = ev.target.value; })} placeholder="Computer Science" /></Field>
-              <Field label="Location"><Input value={e.location} onChange={(ev) => update((d) => { d.education[i].location = ev.target.value; })} /></Field>
-              <div className="grid grid-cols-2 gap-2">
-                <Field label="Start"><Input value={e.startDate} onChange={(ev) => update((d) => { d.education[i].startDate = ev.target.value; })} placeholder="2022" /></Field>
+              <CheckField path={`education:${e.id}:institution`} label="Institution"><Input value={e.institution} onChange={(ev) => update((d) => { d.education[i].institution = ev.target.value; })} /></CheckField>
+              <CheckField path={`education:${e.id}:degree`} label="Degree"><Input value={e.degree} onChange={(ev) => update((d) => { d.education[i].degree = ev.target.value; })} placeholder="B.Tech" /></CheckField>
+              <CheckField path={`education:${e.id}:field`} label="Field of study"><Input value={e.field} onChange={(ev) => update((d) => { d.education[i].field = ev.target.value; })} placeholder="Computer Science" /></CheckField>
+              <CheckField path={`education:${e.id}:location`} label="Location"><Input value={e.location} onChange={(ev) => update((d) => { d.education[i].location = ev.target.value; })} /></CheckField>
+              <div className="grid grid-cols-[1fr_1fr_0.8fr] gap-2">
+                <CheckField path={`education:${e.id}:dates`} label="Start"><Input value={e.startDate} onChange={(ev) => update((d) => { d.education[i].startDate = ev.target.value; })} placeholder="2022" /></CheckField>
                 <Field label="End"><Input value={e.endDate} onChange={(ev) => update((d) => { d.education[i].endDate = ev.target.value; })} placeholder="2026" /></Field>
+                <Field label="Note"><Input value={e.endNote} onChange={(ev) => update((d) => { d.education[i].endNote = ev.target.value; })} placeholder="(expected)" aria-label="Note after the end date" /></Field>
               </div>
-              <Field label="GPA (optional)"><Input value={e.gpa} onChange={(ev) => update((d) => { d.education[i].gpa = ev.target.value; })} placeholder="8.4/10" /></Field>
+              <div className="grid grid-cols-[0.8fr_1fr] gap-2">
+                <Field label="Score label"><Input value={e.scoreLabel} onChange={(ev) => update((d) => { d.education[i].scoreLabel = ev.target.value; })} placeholder="GPA" aria-label="Score label, e.g. CGPA or Percentage" /></Field>
+                <CheckField path={`education:${e.id}:gpa`} label="Score (optional)"><Input value={e.gpa} onChange={(ev) => update((d) => { d.education[i].gpa = ev.target.value; })} placeholder="8.4/10" /></CheckField>
+              </div>
             </div>
             <Field label="Details (optional)" hint="Relevant coursework, honours, thesis.">
               <BulletListEditor bullets={e.details} onChange={(b) => update((d) => { d.education[i].details = b; })} versionId={vid} itemId={e.id} jobId={ctx.jobId} flush={ctx.flush} placeholder="Relevant coursework: …" />
@@ -211,7 +243,18 @@ export function ResumeEditor({ doc, update, ctx }: { doc: ResumeDocument; update
       </Section>
     ),
     skills: (
-      <Section key="skills" title={SECTION_LABELS.skills} count={doc.skills.technical.length + doc.skills.tools.length + doc.skills.softSkills.length} hidden={hidden('skills')} onToggleHidden={() => toggle('skills')}>
+      <Section key="skills" title={SECTION_LABELS.skills} count={allSkills(doc).length} hidden={hidden('skills')} onToggleHidden={() => toggle('skills')}>
+        {doc.skills.categories.map((c, i) => (
+          <div key={c.id} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[minmax(8rem,0.6fr)_2fr_auto]">
+            <CheckField path={`skills:${c.id}:label`} label="Category"><Input value={c.label} onChange={(ev) => update((d) => { d.skills.categories[i].label = ev.target.value; })} placeholder="Languages" /></CheckField>
+            <Field label="Skills"><TagInput value={c.items} onChange={(v) => update((d) => { d.skills.categories[i].items = v; })} ariaLabel={`${c.label || 'Category'} skills`} /></Field>
+            <div className="flex items-end gap-0.5">
+              <Button type="button" variant="ghost" size="icon-sm" onClick={() => update((d) => moveIn(d.skills.categories, i, -1))} disabled={i === 0} aria-label="Move category up"><ArrowUp /></Button>
+              <Button type="button" variant="ghost" size="icon-sm" onClick={() => update((d) => { d.skills.categories.splice(i, 1); })} aria-label="Remove category"><Trash2 /></Button>
+            </div>
+          </div>
+        ))}
+        <div><Button type="button" variant="outline" size="sm" onClick={() => update((d) => { d.skills.categories.push({ id: newId('skc'), label: '', items: [] }); })}><Plus /> Add skill category</Button></div>
         <Field label="Technical skills" hint="Languages, frameworks, libraries, concepts."><TagInput value={doc.skills.technical} onChange={(v) => update((d) => { d.skills.technical = v; })} placeholder="Python, React, SQL…" ariaLabel="Technical skills" /></Field>
         <Field label="Tools & platforms"><TagInput value={doc.skills.tools} onChange={(v) => update((d) => { d.skills.tools = v; })} placeholder="Git, Docker, AWS…" ariaLabel="Tools" /></Field>
         <Field label="Soft skills" hint="Keep this short — demonstrate soft skills in your bullets."><TagInput value={doc.skills.softSkills} onChange={(v) => update((d) => { d.skills.softSkills = v; })} placeholder="Communication…" ariaLabel="Soft skills" /></Field>
@@ -265,13 +308,33 @@ export function ResumeEditor({ doc, update, ctx }: { doc: ResumeDocument; update
             <div className={grid2}>
               <Field label="Role"><Input value={v.role} onChange={(ev) => update((d) => { d.volunteering[i].role = ev.target.value; })} /></Field>
               <Field label="Organization"><Input value={v.organization} onChange={(ev) => update((d) => { d.volunteering[i].organization = ev.target.value; })} /></Field>
-              <Field label="Start"><Input value={v.startDate} onChange={(ev) => update((d) => { d.volunteering[i].startDate = ev.target.value; })} /></Field>
-              <Field label="End"><Input value={v.endDate} onChange={(ev) => update((d) => { d.volunteering[i].endDate = ev.target.value; })} /></Field>
+              <Field label="Location"><Input value={v.location} onChange={(ev) => update((d) => { d.volunteering[i].location = ev.target.value; })} /></Field>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Start"><Input value={v.startDate} onChange={(ev) => update((d) => { d.volunteering[i].startDate = ev.target.value; })} /></Field>
+                <Field label="End"><Input value={v.endDate} onChange={(ev) => update((d) => { d.volunteering[i].endDate = ev.target.value; })} /></Field>
+              </div>
             </div>
+            <Field label="Line under the title (optional)"><Input value={v.subtitle} onChange={(ev) => update((d) => { d.volunteering[i].subtitle = ev.target.value; })} /></Field>
             <Field label="Bullets"><BulletListEditor bullets={v.bullets} onChange={(b) => update((d) => { d.volunteering[i].bullets = b; })} versionId={vid} itemId={v.id} jobId={ctx.jobId} flush={ctx.flush} /></Field>
           </ItemCard>
         ))}
         <Button type="button" variant="outline" size="sm" onClick={() => update((d) => { d.volunteering.push({ id: newId('vol'), organization: '', role: '', location: '', subtitle: '', startDate: '', endDate: '', bullets: [''] }); })}><Plus /> Add volunteer role</Button>
+      </Section>
+    ),
+    customSections: (
+      <Section key="customSections" title={SECTION_LABELS.customSections} count={doc.customSections.length} hidden={hidden('customSections')} onToggleHidden={() => toggle('customSections')} defaultOpen={doc.customSections.length > 0}>
+        <p className="text-xs text-muted-foreground">Sections with their own title, such as Languages or Interests. One line per row, kept exactly as written.</p>
+        {doc.customSections.map((c, i) => (
+          <ItemCard key={c.id} title={c.title || 'Lines above the first heading'} subtitle={`${c.lines.length} line(s)`} defaultOpen onUp={i > 0 ? () => update((d) => moveIn(d.customSections, i, -1)) : undefined} onDown={i < doc.customSections.length - 1 ? () => update((d) => moveIn(d.customSections, i, 1)) : undefined} onRemove={() => update((d) => { d.customSections.splice(i, 1); })}>
+            <CheckField path={`customSections:${c.id}:title`} label="Section title" hint="Leave empty for lines shown under your name, without a heading.">
+              <Input value={c.title} onChange={(ev) => update((d) => { d.customSections[i].title = ev.target.value; })} placeholder="Languages" />
+            </CheckField>
+            <Field label="Lines">
+              <AutoTextarea value={c.lines.join('\n')} onChange={(v) => update((d) => { d.customSections[i].lines = v.split('\n').slice(0, 60); })} aria-label={`${c.title || 'Section'} lines`} className="min-h-16" />
+            </Field>
+          </ItemCard>
+        ))}
+        <Button type="button" variant="outline" size="sm" onClick={() => update((d) => { d.customSections.push({ id: newId('cus'), title: '', lines: [''] }); })}><Plus /> Add section</Button>
       </Section>
     ),
   };
@@ -279,11 +342,12 @@ export function ResumeEditor({ doc, update, ctx }: { doc: ResumeDocument; update
   const p = doc.personal;
   const setP = (k: keyof typeof p) => (ev: React.ChangeEvent<HTMLInputElement>) => update((d) => { d.personal[k] = ev.target.value; });
   return (
+    <LowConfidence.Provider value={flagged}>
     <div className="grid gap-3">
       <Section title="Personal information">
         <div className={grid2}>
-          <Field label="Full name" htmlFor="pi-name"><Input id="pi-name" value={p.name} onChange={setP('name')} placeholder="Alex Kumar" autoComplete="name" /></Field>
-          <Field label="Headline" htmlFor="pi-headline"><Input id="pi-headline" value={p.headline} onChange={setP('headline')} placeholder="Software Engineer" /></Field>
+          <CheckField path="personal::name" label="Full name" htmlFor="pi-name"><Input id="pi-name" value={p.name} onChange={setP('name')} placeholder="Alex Kumar" autoComplete="name" /></CheckField>
+          <CheckField path="personal::headline" label="Headline" htmlFor="pi-headline"><Input id="pi-headline" value={p.headline} onChange={setP('headline')} placeholder="Software Engineer" /></CheckField>
           <Field label="Email" htmlFor="pi-email"><Input id="pi-email" type="email" value={p.email} onChange={setP('email')} autoComplete="email" /></Field>
           <Field label="Phone" htmlFor="pi-phone"><Input id="pi-phone" value={p.phone} onChange={setP('phone')} autoComplete="tel" /></Field>
           <Field label="Location" htmlFor="pi-loc"><Input id="pi-loc" value={p.location} onChange={setP('location')} placeholder="City, Country" /></Field>
@@ -295,5 +359,6 @@ export function ResumeEditor({ doc, update, ctx }: { doc: ResumeDocument; update
       </Section>
       {layout.sectionOrder.map((k) => sections[k])}
     </div>
+    </LowConfidence.Provider>
   );
 }

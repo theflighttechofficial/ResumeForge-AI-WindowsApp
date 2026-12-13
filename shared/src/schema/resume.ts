@@ -141,6 +141,8 @@ export const SECTION_KEYS = [
   'publications',
   'volunteering',
   'coursework',
+  /** sections the app has no dedicated form for (doc.customSections), kept with their own titles */
+  'customSections',
 ] as const;
 export type SectionKey = (typeof SECTION_KEYS)[number];
 export const SectionKeySchema = z.enum(SECTION_KEYS);
@@ -161,6 +163,7 @@ export const SECTION_LABELS: Record<SectionKey, string> = {
   publications: 'Publications',
   volunteering: 'Volunteer Experience',
   coursework: 'Relevant Coursework',
+  customSections: 'Other sections',
 };
 
 /** Sections whose items share the Experience shape (organisation, role, dates, bullets). */
@@ -278,6 +281,8 @@ export function isSectionEmpty(doc: ResumeDocument, key: SectionKey): boolean {
       return doc.achievements.every((a) => !a.text.trim());
     case 'coursework':
       return doc.coursework.every((c) => !c.trim());
+    case 'customSections':
+      return doc.customSections.every((c) => c.lines.every((l) => !l.trim()));
     default:
       return (doc[key] as unknown[]).length === 0;
   }

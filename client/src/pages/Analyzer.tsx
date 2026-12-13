@@ -249,7 +249,7 @@ export default function Analyzer() {
                   </ul>
                 </details>
               )}
-              <ResumeEditor doc={doc} update={update} ctx={{ versionId: null, flush: async () => {} }} />
+              <ResumeEditor doc={doc} update={update} ctx={{ versionId: null, flush: async () => {} }} lowConfidence={result.lowConfidence} />
             </div>
             <div className="grid content-start gap-4 lg:sticky lg:top-6">
               <Card>

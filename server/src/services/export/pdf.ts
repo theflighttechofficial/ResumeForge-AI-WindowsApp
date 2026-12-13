@@ -122,7 +122,8 @@ export async function renderResumePdf(doc: ResumeDocument): Promise<Buffer> {
   };
 
   for (const section of model.sections) {
-    sectionHeading(section.title);
+    if (section.title) sectionHeading(section.title);
+    else pdf.y += t.sectionGap;
     for (const item of section.items) {
       switch (item.kind) {
         case 'text':

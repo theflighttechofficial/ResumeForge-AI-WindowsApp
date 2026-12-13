@@ -1,4 +1,5 @@
 import {
+  allSkills,
   entryItems,
   extractMetrics,
   findWeakPhrase,
@@ -25,7 +26,7 @@ import { ai } from '../ai/aiService';
 import { coverLetterTask, optimizationTask } from '../ai/tasks';
 import { AIError, badRequest, userMessageForAI } from '../lib/errors';
 import { logger } from '../lib/logger';
-import { allSkills, itemContext, resumeFacts } from './assistService';
+import { itemContext, resumeFacts, skillsAndTech } from './assistService';
 
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean);
 const firstWord = (s: string) => words(s)[0]?.toLowerCase().replace(/[^a-z]/g, '') ?? '';
@@ -106,7 +107,7 @@ function templateCoverLetter(doc: ResumeDocument, input: CoverLetterInput): stri
   const exp = entryItems(doc)[0]?.item;
   const proj = projectItems(doc)[0]?.item;
   const matched = input.job ? matchKeywords(doc, input.job).filter((k) => k.matched && k.category !== 'soft' && k.category !== 'domain').map((k) => k.term).slice(0, 4) : [];
-  const skills = matched.length ? matched : [...doc.skills.technical, ...doc.skills.tools].slice(0, 4);
+  const skills = matched.length ? matched : allSkills(doc).filter((s) => !doc.skills.softSkills.includes(s)).slice(0, 4);
   const best = [...entryItems(doc).flatMap((e) => e.item.bullets), ...projectItems(doc).flatMap((p) => p.item.bullets)].find((b) => extractMetrics(b).length > 0);
   const edu = doc.education[0];
   const out: string[] = [];
@@ -203,7 +204,7 @@ export async function rewriteSection(doc: ResumeDocument, itemId: string, job: J
     const termsInContext = job ? job.keywords.map((k) => k.term).filter((t) => context.toLowerCase().includes(t.toLowerCase())) : [];
     const res = await ai().generate(optimizationTask, {
       bullets: target.map((b) => ({ ref: `b${b.index}`, text: b.text, context, issues: [], jobTermsInContext: termsInContext.filter((t) => !b.text.toLowerCase().includes(t.toLowerCase())).slice(0, 6) })),
-      resumeSkills: allSkills(doc),
+      resumeSkills: skillsAndTech(doc),
       jobRole: job?.role,
       jobKeywords: job?.keywords.map((k) => k.term),
     });

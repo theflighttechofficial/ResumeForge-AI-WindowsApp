@@ -76,10 +76,10 @@ export function ResumePreview({ doc, className, fit = true, showPageBreaks = tru
           {model.headline && <div style={{ fontSize: `${t.baseSize + 1.5}pt`, color: '#444', textAlign: t.nameAlign, marginTop: 2 }}>{model.headline}</div>}
           {model.contact.length > 0 && <div style={{ fontSize: `${t.baseSize - 0.5}pt`, color: '#444', textAlign: t.nameAlign, marginTop: 4 }}>{model.contact.join('  |  ')}</div>}
           {model.sections.map((s) => (
-            <section key={s.key} style={{ marginTop: t.sectionGap * 1.33 }}>
-              <h2 style={{ fontSize: `${t.headingSize}pt`, fontWeight: 700, color: t.accent, letterSpacing: t.headingCase === 'upper' ? '0.06em' : 0, borderBottom: t.headingRule ? '0.8px solid #9a9a9a' : 'none', paddingBottom: t.headingRule ? 2 : 0, marginBottom: 5 }}>
+            <section key={s.id} style={{ marginTop: t.sectionGap * 1.33 }}>
+              {s.title && <h2 style={{ fontSize: `${t.headingSize}pt`, fontWeight: 700, color: t.accent, letterSpacing: t.headingCase === 'upper' ? '0.06em' : 0, borderBottom: t.headingRule ? '0.8px solid #9a9a9a' : 'none', paddingBottom: t.headingRule ? 2 : 0, marginBottom: 5 }}>
                 {headingText(s.title, t)}
-              </h2>
+              </h2>}
               {s.items.map((it, i) => {
                 if (it.kind === 'text') return <p key={i}>{it.text}</p>;
                 if (it.kind === 'kv') return <p key={i} style={{ marginBottom: 2 }}><strong>{it.label}:</strong> {it.value}</p>;

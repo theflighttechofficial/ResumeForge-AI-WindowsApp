@@ -1,6 +1,6 @@
 import type { ResumeDocument } from '../schema/resume';
 import type { ClaimClass, SuggestionPatch } from '../schema/analysis';
-import { provenanceKey } from '../schema/resume';
+import { allSkills, provenanceKey } from '../schema/resume';
 import { lookupTerm, skillBucket } from './taxonomy';
 
 export interface ApplyResult {
@@ -47,7 +47,7 @@ function applyPatchInner(input: ResumeDocument, patch: SuggestionPatch, override
   if (patch.op === 'add_skills' || patch.op === 'remove_skills') {
     const names = (Array.isArray(value) ? value : String(value).split(',')).map((s) => s.trim()).filter(Boolean);
     if (patch.op === 'add_skills') {
-      const existing = new Set([...doc.skills.technical, ...doc.skills.tools, ...doc.skills.softSkills].map(norm));
+      const existing = new Set(allSkills(doc).map(norm));
       for (const n of names) {
         if (existing.has(norm(n))) continue;
         const bucket = patch.bucket ?? (lookupTerm(n) ? skillBucket(lookupTerm(n)!.category) : 'technical');
@@ -58,6 +58,14 @@ function applyPatchInner(input: ResumeDocument, patch: SuggestionPatch, override
       const drop = new Set(names.map(norm));
       // remove duplicates: keep the first occurrence of each skill across all buckets
       const seen = new Set<string>();
+      for (const c of doc.skills.categories) {
+        c.items = c.items.filter((s) => {
+          const k = norm(s);
+          if (drop.has(k) && seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
+      }
       for (const b of ['technical', 'tools', 'softSkills'] as const) {
         doc.skills[b] = doc.skills[b].filter((s) => {
           const k = norm(s);

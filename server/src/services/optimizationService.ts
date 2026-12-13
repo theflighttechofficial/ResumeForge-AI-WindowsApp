@@ -25,7 +25,7 @@ import { AIError, badRequest, userMessageForAI } from '../lib/errors';
 import { logger } from '../lib/logger';
 import type { Repository } from '../repositories/types';
 import { runAnalysis } from './analysisService';
-import { allSkills, generateSummary, itemContext } from './assistService';
+import { generateSummary, itemContext, skillsAndTech } from './assistService';
 
 /**
  * Rewrites bullet suggestions with the local AI model (small batches).
@@ -53,7 +53,7 @@ export async function enhanceBulletsWithAI(document: ResumeDocument, job: JobInt
       });
       const res = await ai().generate(optimizationTask, {
         bullets: batch,
-        resumeSkills: allSkills(document),
+        resumeSkills: skillsAndTech(document),
         jobRole: job?.role,
         jobKeywords: job?.keywords.map((k) => k.term),
       });

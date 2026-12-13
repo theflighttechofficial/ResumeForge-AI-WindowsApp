@@ -1,4 +1,4 @@
-import type { ResumeDocument } from '../schema/resume';
+import { allSkills, type ResumeDocument } from '../schema/resume';
 import type {
   BulletInsight,
   FormattingCheck,
@@ -157,7 +157,7 @@ export function buildRuleSuggestions(i: SuggestionInputs): Suggestion[] {
   }
 
   // ---- Verified skills missing from Skills section (SUPPORTED, auto-applicable) -------------
-  const skillListed = new Set([...i.doc.skills.technical, ...i.doc.skills.tools, ...i.doc.skills.softSkills].map((s) => findTerms(s).keys().next().value ?? s.toLowerCase()).map((s) => String(s).toLowerCase()));
+  const skillListed = new Set(allSkills(i.doc).map((s) => findTerms(s).keys().next().value ?? s.toLowerCase()).map((s) => String(s).toLowerCase()));
   const bodyText = frags.map((f) => f.text).join('\n') + '\n' + i.doc.projects.map((p) => p.technologies.join(', ')).join('\n');
   const bodyTerms = findTerms(bodyText);
   const jobTerms = new Set(i.keywords.map((k) => k.term));
@@ -188,7 +188,7 @@ export function buildRuleSuggestions(i: SuggestionInputs): Suggestion[] {
   }
 
   // ---- Job keywords you have evidence for but don't state explicitly ---------------------
-  const listedNow = new Set([...i.doc.skills.technical, ...i.doc.skills.tools, ...i.doc.skills.softSkills].map((x) => x.toLowerCase()));
+  const listedNow = new Set(allSkills(i.doc).map((x) => x.toLowerCase()));
   for (const k of i.keywords) {
     if (k.category === 'soft' || k.category === 'domain' || listedNow.has(k.term.toLowerCase())) continue;
     if (k.strength !== 'mentioned' && k.strength !== 'implied') continue;

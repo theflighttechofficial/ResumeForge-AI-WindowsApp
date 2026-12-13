@@ -52,7 +52,7 @@ export async function renderResumeDocx(doc: ResumeDocument): Promise<Buffer> {
   };
 
   for (const s of model.sections) {
-    children.push(heading(s.title));
+    if (s.title) children.push(heading(s.title));
     for (const item of s.items) {
       if (item.kind === 'text') children.push(new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: item.text, size: hp(t.baseSize), font })] }));
       else if (item.kind === 'kv') children.push(new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: `${item.label}: `, bold: true, size: hp(t.baseSize), font }), new TextRun({ text: item.value, size: hp(t.baseSize), font })] }));

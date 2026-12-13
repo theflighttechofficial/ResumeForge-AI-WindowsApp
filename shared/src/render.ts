@@ -22,6 +22,9 @@ export type RenderItem = RenderEntry | RenderKV | RenderText | RenderBullets;
 
 export interface RenderSection {
   key: SectionKey;
+  /** unique per section (custom sections share one key) */
+  id: string;
+  /** '' = no heading (lines written above the first heading of an imported file) */
   title: string;
   items: RenderItem[];
 }
@@ -46,11 +49,21 @@ export function headingText(title: string, spec: TemplateSpec): string {
 
 export function buildRenderModel(doc: ResumeDocument): RenderModel {
   const spec = withFont(TEMPLATES[doc.layout.template] ?? TEMPLATES.classic, doc.layout.font ?? 'template');
-  const expEntry = (e: Experience) => entry({ heading: clean(e.role) || clean(e.company), sub: e.role ? clean(e.company) : '', right: formatDateRange(e.startDate, e.endDate, e.current), meta: clean(e.location), bullets: e.bullets.map(clean).filter(Boolean) });
+  /** the date range, then a note written after it, e.g. "(expected)" */
+  const dates = (start: string, end: string, current: boolean | undefined, note: string) => [formatDateRange(start, end, current), clean(note)].filter(Boolean).join(' ');
+  const expEntry = (e: Experience) =>
+    entry({
+      heading: clean(e.role) || clean(e.company),
+      sub: e.role ? clean(e.company) : '',
+      right: dates(e.startDate, e.endDate, e.current, e.endNote),
+      meta: [clean(e.location), clean(e.venue)].filter(Boolean).join(' · '),
+      description: clean(e.subtitle),
+      bullets: e.bullets.map(clean).filter(Boolean),
+    });
   const projEntry = (p: Project, right = '', extra = '') =>
     entry({
       heading: clean(p.name),
-      sub: extra,
+      sub: extra || clean(p.context),
       right,
       meta: [p.technologies.length ? p.technologies.map(clean).join(', ') : '', clean(p.link).replace(/^https?:\/\//, '')].filter(Boolean).join(' · '),
       description: clean(p.description),
@@ -81,12 +94,16 @@ export function buildRenderModel(doc: ResumeDocument): RenderModel {
       case 'education':
         for (const ed of doc.education) {
           const degree = [ed.degree, ed.field].map(clean).filter(Boolean).join(' in ');
-          const meta = [ed.location, ed.gpa && `GPA: ${ed.gpa}`].map((x) => clean(x || '')).filter(Boolean).join(' · ');
-          items.push(entry({ heading: degree || clean(ed.institution), sub: degree ? clean(ed.institution) : '', right: formatDateRange(ed.startDate, ed.endDate), meta, bullets: ed.details.map(clean).filter(Boolean) }));
+          const meta = [ed.location, ed.gpa && `${clean(ed.scoreLabel) || 'GPA'}: ${ed.gpa}`].map((x) => clean(x || '')).filter(Boolean).join(' · ');
+          items.push(entry({ heading: degree || clean(ed.institution), sub: degree ? clean(ed.institution) : '', right: dates(ed.startDate, ed.endDate, false, ed.endNote), meta, bullets: ed.details.map(clean).filter(Boolean) }));
         }
         break;
       case 'skills': {
         const s = doc.skills;
+        for (const c of s.categories) {
+          const value = c.items.map(clean).filter(Boolean).join(', ');
+          if (value) items.push(c.label.trim() ? { kind: 'kv', label: clean(c.label), value } : { kind: 'text', text: value });
+        }
         if (s.technical.length) items.push({ kind: 'kv', label: 'Technical', value: s.technical.map(clean).join(', ') });
         if (s.tools.length) items.push({ kind: 'kv', label: 'Tools', value: s.tools.map(clean).join(', ') });
         if (s.softSkills.length) items.push({ kind: 'kv', label: 'Soft skills', value: s.softSkills.map(clean).join(', ') });
@@ -106,11 +123,18 @@ export function buildRenderModel(doc: ResumeDocument): RenderModel {
         break;
       case 'volunteering':
         for (const v of doc.volunteering) {
-          items.push(entry({ heading: clean(v.role) || clean(v.organization), sub: v.role ? clean(v.organization) : '', right: formatDateRange(v.startDate, v.endDate), bullets: v.bullets.map(clean).filter(Boolean) }));
+          items.push(entry({ heading: clean(v.role) || clean(v.organization), sub: v.role ? clean(v.organization) : '', right: formatDateRange(v.startDate, v.endDate), meta: clean(v.location), description: clean(v.subtitle), bullets: v.bullets.map(clean).filter(Boolean) }));
         }
         break;
+      case 'customSections':
+        // each custom section keeps its own title; untitled ones (text above the first heading) come first
+        for (const c of [...doc.customSections].sort((a, b) => Number(Boolean(a.title)) - Number(Boolean(b.title)))) {
+          const lines = c.lines.map(clean).filter(Boolean);
+          if (lines.length) sections.push({ key, id: c.id, title: clean(c.title), items: lines.map((text) => ({ kind: 'text', text })) });
+        }
+        continue;
     }
-    if (items.length) sections.push({ key, title: SECTION_LABELS[key], items });
+    if (items.length) sections.push({ key, id: key, title: SECTION_LABELS[key], items });
   }
   return {
     template: spec,

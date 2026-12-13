@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BookmarkPlus, Brain, CheckCircle2, ClipboardPaste, ShieldCheck, Target, TriangleAlert, Wand2 } from 'lucide-react';
 import { toast } from 'sonner';
-import type { AnalysisRecord, AnalysisReport, JobIntelligence, JobRecord } from '@resumeforge/shared';
+import { allSkills, type AnalysisRecord, type AnalysisReport, type JobIntelligence, type JobRecord } from '@resumeforge/shared';
 import { api, errorMessage } from '@/lib/api';
 import { aiAvailable, useApp } from '@/lib/app';
 import { EvidencePanel } from '@/components/ai/AIPanels';
@@ -91,7 +91,7 @@ export default function JobMatcher() {
   };
 
   const canMatch = Boolean(versionId) && (source === 'saved' ? Boolean(jobId) && (savedJob?.description.trim().length ?? 0) >= 40 : description.trim().length >= 40);
-  const resumeSkills = resume.data ? resume.data.document.skills.technical.length + resume.data.document.skills.tools.length + resume.data.document.skills.softSkills.length : 0;
+  const resumeSkills = resume.data ? allSkills(resume.data.document).length : 0;
 
   return (
     <div>

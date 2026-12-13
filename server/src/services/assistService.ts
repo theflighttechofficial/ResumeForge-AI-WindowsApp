@@ -1,4 +1,5 @@
 import {
+  allSkills,
   entryItems,
   ITEM_LABELS,
   projectItems,
@@ -22,8 +23,9 @@ import { bulletImproverTask, summaryGeneratorTask } from '../ai/tasks';
 import { AIError, userMessageForAI } from '../lib/errors';
 import { logger } from '../lib/logger';
 
-export function allSkills(doc: ResumeDocument): string[] {
-  return [...new Set([...doc.skills.technical, ...doc.skills.tools, ...doc.skills.softSkills, ...projectItems(doc).flatMap((p) => p.item.technologies)])];
+/** Listed skills plus every project technology (what the AI may mention as the candidate's skills). */
+export function skillsAndTech(doc: ResumeDocument): string[] {
+  return [...new Set([...allSkills(doc), ...projectItems(doc).flatMap((p) => p.item.technologies)])];
 }
 
 export function itemContext(doc: ResumeDocument, itemId?: string): string {
@@ -72,7 +74,7 @@ export async function improveBullet(doc: ResumeDocument, input: { bullet: string
       const res = await ai().generate(bulletImproverTask, {
         bullet: input.bullet,
         itemContext: context,
-        resumeSkills: allSkills(doc),
+        resumeSkills: skillsAndTech(doc),
         jobRole: input.job?.role,
         jobKeywords: input.job?.keywords.map((k) => k.term),
         jobTermsInContext: jobTermsInContext(input.bullet, context, input.job),
@@ -124,8 +126,9 @@ export function resumeFacts(doc: ResumeDocument): string {
   for (const { section, item: e } of entryItems(doc)) lines.push(`${ITEM_LABELS[section]}: ${e.role} at ${e.company} (${e.startDate}–${e.current ? 'Present' : e.endDate}). Bullets: ${e.bullets.join(' | ')}`);
   for (const { section, item: p } of projectItems(doc)) lines.push(`${ITEM_LABELS[section]}: ${p.name} — ${p.description} [${p.technologies.join(', ')}] ${p.bullets.join(' | ')}`);
   if (doc.coursework.length) lines.push(`Relevant coursework: ${doc.coursework.join(', ')}`);
-  lines.push(`Technical skills: ${doc.skills.technical.join(', ')}`);
-  lines.push(`Tools: ${doc.skills.tools.join(', ')}`);
+  for (const c of doc.skills.categories) lines.push(`${c.label || 'Skills'}: ${c.items.join(', ')}`);
+  if (doc.skills.technical.length) lines.push(`Technical skills: ${doc.skills.technical.join(', ')}`);
+  if (doc.skills.tools.length) lines.push(`Tools: ${doc.skills.tools.join(', ')}`);
   if (doc.certifications.length) lines.push(`Certifications: ${doc.certifications.map((c) => c.name).join(', ')}`);
   if (doc.achievements.length) lines.push(`Achievements: ${doc.achievements.map((a) => a.text).join(' | ')}`);
   return lines.join('\n');
@@ -143,8 +146,9 @@ export function deterministicSummaries(doc: ResumeDocument, job: JobIntelligence
     : studying && edu
       ? `${edu.field || edu.degree} student`
       : exp?.role || (edu ? `${edu.degree}${edu.field ? ` ${edu.field}` : ''} graduate` : 'Professional');
-  const tech = doc.skills.technical.slice(0, 6);
-  const top = [...doc.skills.technical, ...doc.skills.tools].slice(0, 3);
+  const hard = allSkills(doc).filter((s) => !doc.skills.softSkills.includes(s));
+  const tech = hard.slice(0, 6);
+  const top = hard.slice(0, 3);
   const projectNames = doc.projects.map((p) => p.name).filter(Boolean).slice(0, 2);
   const conservative = `${identity}${top.length ? ` with hands-on experience in ${join(top)}` : ''}.${exp ? ` Most recently ${exp.role}${exp.company ? ` at ${exp.company}` : ''}.` : ''}`;
   const technical = `${identity}${tech.length ? ` skilled in ${join(tech)}` : ''}.${projectNames.length ? ` Built projects including ${join(projectNames)}.` : ''}${exp && exp.company ? ` Experience includes ${exp.role} at ${exp.company}.` : ''}`;

@@ -427,6 +427,7 @@ function certifications(ls: LogicalLine[], ctx: Ctx, path: string): Certificatio
 const COURSEWORK_RE = /^((?:relevant\s+|related\s+|key\s+)?course(?:work|s)?)\s*:\s*/i;
 
 const SECTION_KEY: Partial<Record<SectionKind, SectionKey>> = {
+  custom: 'customSections',
   summary: 'summary',
   experience: 'experience',
   internships: 'internships',
@@ -553,6 +554,8 @@ export function buildDocument(lines: Line[], overrides: BuildOverrides = {}): Bu
     const k = SECTION_KEY[s.kind];
     if (k && !order.includes(k)) order.push(k);
   }
+  // untitled lines above the first heading come first
+  if (doc.customSections.some((c) => !c.title) && !order.includes('customSections')) order.unshift('customSections');
   doc.layout.sectionOrder = [...order, ...SECTION_KEYS.filter((k) => !order.includes(k))];
 
   return {
