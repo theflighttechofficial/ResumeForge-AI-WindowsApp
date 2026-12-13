@@ -158,9 +158,10 @@ export class AIService {
     // settings saved before multi-provider Online mode
     if (raw.provider === 'gemini') { raw.provider = 'cloud'; raw.cloudProvider = 'gemini'; }
     if (typeof raw.geminiModel === 'string' && raw.cloudModel === undefined && raw.cloudProvider === 'gemini') raw.cloudModel = raw.geminiModel;
-    if (typeof raw.geminiPdfFallback === 'boolean' && raw.cloudPdfFallback === undefined) raw.cloudPdfFallback = raw.geminiPdfFallback;
+    // the PDF re-read let the AI write resume text; it was replaced by classify-only import help
     delete raw.geminiModel;
     delete raw.geminiPdfFallback;
+    delete raw.cloudPdfFallback;
     const s = { ...DEFAULT_AI_SETTINGS, ...(raw as Partial<AISettings>) };
     if (!this.localAvailable()) s.provider = 'cloud';
     if (s.cloudProvider && !CLOUD_PROVIDERS[s.cloudProvider]) s.cloudProvider = null;

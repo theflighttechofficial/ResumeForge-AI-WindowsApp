@@ -109,14 +109,38 @@ export interface ParsedUpload {
   sections: Array<{ key: string; label: string; found: boolean; count?: number }>;
   warnings: string[];
   aiUsed: boolean;
-  /** which reader produced the result */
-  parsedBy: 'rules' | 'local-ai' | 'cloud' | 'cloud-pdf';
-  /** the online AI provider that checked or re-read the file (Online mode) */
+  /** who made the structure: the rules alone, or the rules with AI classification */
+  parsedBy: 'rules' | 'local-ai' | 'cloud';
+  /** the online AI provider that classified parts of the file (Online mode) */
   cloudProvider: string | null;
   /** how confident the parser is that nothing was jumbled (0–100) and why */
   quality: { score: number; issues: string[] };
+  /** AI classifications that were rejected because the result failed the fidelity guard */
   droppedByVerification: string[];
+  /** fidelity guard: every source word must be placed in the result and no word may be new */
+  fidelity: ImportFidelity | null;
+  /** fields the parser placed with low confidence (below 0.8), for the editor to highlight */
+  lowConfidence: LowConfidenceField[];
   storedFileId: string | null;
+}
+
+export interface ImportFidelity {
+  sourceTokens: number;
+  placedTokens: number;
+  /** placed / source, 0-1 */
+  coverage: number;
+  /** source lines holding words that are missing from the result ("Unplaced text") */
+  unplacedLines: string[];
+  /** words in the result that the file never had */
+  newWords: string[];
+}
+
+export interface LowConfidenceField {
+  /** "<section>:<entry id>:<field>", e.g. "experience:exp_1:location"; "personal::name" for the header */
+  path: string;
+  value: string;
+  confidence: number;
+  reason: string;
 }
 
 export interface OptimizationPlan {
@@ -149,8 +173,8 @@ export interface AISettings {
   cloudProvider: CloudProviderId | null;
   /** model for Online mode ('' = the provider's recommended model) */
   cloudModel: string;
-  /** let the online AI re-read a PDF when the local parse looks jumbled (providers that read PDFs) */
-  cloudPdfFallback: boolean;
+  /** "Use AI to help import": the AI may only classify ambiguous parts of an upload (labels and indices, never text). Off by default. */
+  importAssist: boolean;
   /** the user accepted that text is sent to the online provider in Online mode */
   onlineConsent: boolean;
 }
@@ -166,7 +190,7 @@ export const DEFAULT_AI_SETTINGS: AISettings = {
   provider: 'local',
   cloudProvider: null,
   cloudModel: '',
-  cloudPdfFallback: true,
+  importAssist: false,
   onlineConsent: false,
 };
 
@@ -182,8 +206,8 @@ export const AISettingsSchema = z.object({
   provider: z.enum(['local', 'cloud']).optional(),
   cloudProvider: z.enum(CLOUD_PROVIDER_IDS).nullable().optional(),
   cloudModel: z.string().trim().max(160).regex(/^[a-zA-Z0-9._:\/@+-]*$/, 'Use a model name such as gpt-6-luna or claude-haiku-5-5').optional(),
-  /** when the local parser's result looks jumbled, let the online AI re-read the PDF */
-  cloudPdfFallback: z.boolean().optional(),
+  /** "Use AI to help import" (classification only, checked by the fidelity guard) */
+  importAssist: z.boolean().optional(),
   /** the user accepted that resume/job text is sent to the online provider in Online mode */
   onlineConsent: z.boolean().optional(),
 });

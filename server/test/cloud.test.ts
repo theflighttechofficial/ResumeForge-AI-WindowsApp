@@ -5,7 +5,10 @@ import { DEFAULT_AI_SETTINGS, DEMO_RESUME, type CloudProviderId } from '@resumef
 import { ai } from '../src/ai/aiService';
 import { toGeminiSchema } from '../src/ai/gemini';
 import { detectCandidates } from '../src/ai/providers/registry';
-import { healthCheckTask, resumeParserTask } from '../src/ai/tasks';
+import { z } from 'zod';
+import { healthCheckTask } from '../src/ai/tasks';
+import type { AITask } from '../src/ai/types';
+import { asData } from '../src/ai/runTask';
 import { redactContactDetails } from '../src/ai/redact';
 import { getDatabase } from '../src/core/storage';
 import { parseUpload } from '../src/parsing';
@@ -50,6 +53,37 @@ const tinyPdf = () =>
     d.text('Anna University, B.E. Computer Science, 2021 to 2025');
     d.end();
   });
+
+/** A PDF the rules parse fully but with two open questions: which header part is the title, and what "STUDIES" is. */
+const ambiguousPdf = () =>
+  new Promise<Buffer>((resolve) => {
+    const d = new PDFDocument({ size: 'A4', margin: 50 });
+    const chunks: Buffer[] = [];
+    d.on('data', (c: Buffer) => chunks.push(c));
+    d.on('end', () => resolve(Buffer.concat(chunks)));
+    d.font('Helvetica-Bold').fontSize(20).text('Meera Iyer');
+    d.font('Helvetica').fontSize(10).text('meera.iyer@example.com | +91 90000 11111');
+    d.moveDown().font('Helvetica-Bold').fontSize(12).text('EXPERIENCE');
+    d.font('Helvetica-Bold').fontSize(10).text('Data Platform | Orbit Retail | Jun 2024 – Aug 2024');
+    d.font('Helvetica').text('• Built dashboards in Tableau for weekly sales across 40 stores.');
+    d.text('• Cleaned order data with Python and SQL for the finance team.');
+    d.moveDown().font('Helvetica-Bold').fontSize(12).text('STUDIES');
+    d.font('Helvetica-Bold').fontSize(10).text('Anna University | B.E. Computer Science | 2021 – 2025');
+    d.moveDown().font('Helvetica-Bold').fontSize(12).text('SKILLS');
+    d.font('Helvetica').fontSize(10).text('Python, SQL, Tableau, Excel');
+    d.end();
+  });
+
+/** A task whose answer repeats contact details, to check redaction and restoring. */
+const ContactEcho = z.object({ personal: z.object({ name: z.string().default(''), email: z.string().default(''), phone: z.string().default(''), linkedin: z.string().default('') }) });
+const contactEchoTask: AITask<{ text: string }, z.infer<typeof ContactEcho>> = {
+  name: 'contactEcho',
+  system: 'Return the contact details as JSON.',
+  buildUser: ({ text }) => asData('resume_text', text),
+  schema: ContactEcho,
+  temperature: 0,
+  maxTokens: 200,
+};
 
 describe('API keys from any provider', () => {
   it('recognises providers from the key format', () => {
@@ -157,7 +191,8 @@ describe('API keys from any provider', () => {
     repo.setSetting('ai', { provider: 'gemini', geminiModel: 'gemini-3.8-flash', geminiPdfFallback: false, onlineConsent: true });
     const st = (await request(app).get('/api/ai/status').set(H)).body.ai;
     expect(st.provider).toBe('cloud');
-    expect(st.settings).toMatchObject({ cloudProvider: 'gemini', cloudModel: 'gemini-3.8-flash', cloudPdfFallback: false });
+    expect(st.settings).toMatchObject({ cloudProvider: 'gemini', cloudModel: 'gemini-3.8-flash', importAssist: false });
+    expect(st.settings).not.toHaveProperty('cloudPdfFallback');
     expect(st.online).toMatchObject({ configured: true, provider: 'gemini', model: 'gemini-3.8-flash' });
     expect(repo.getSetting('secret:gemini', null)).toBeNull();
   });
@@ -248,38 +283,61 @@ describe('Online mode', () => {
     expect(r.body.ai.online.lastError).toMatch(/Groq/);
   });
 
-  it('re-reads a jumbled PDF with a PDF-capable provider and verifies every value against the file', async () => {
-    for (const provider of ['gemini', 'anthropic'] as const) {
+  it('"Use AI to help import" only classifies: labels and indices, then the rules rebuild the document', async () => {
+    for (const provider of ['gemini', 'anthropic', 'groq'] as const) {
       await cloud?.close();
       await onlineCore(provider);
-      cloud!.state.reply = () => ({
-        personal: { name: 'Meera Iyer', email: 'meera.iyer@example.com', phone: '+91 90000 11111' },
-        summary: '',
-        experience: [{ company: 'Orbit Retail', role: 'Data Analyst Intern', startDate: 'Jun 2024', endDate: 'Aug 2024', bullets: ['built dashboards in Tableau for weekly sales', 'Led a team of 40 analysts'] }],
-        education: [{ institution: 'Anna University', degree: 'B.E.', field: 'Computer Science', startDate: '2021', endDate: '2025' }],
-        skills: { technical: ['Python'], tools: ['Tableau'], softSkills: [] },
-      });
-      const r = await parseUpload(await tinyPdf(), 'meera.pdf', { useAI: true });
-      expect(r.parsedBy).toBe('cloud-pdf');
-      expect(r.cloudProvider).toBe(provider === 'gemini' ? 'Google Gemini' : 'Anthropic Claude');
-      const sent = JSON.stringify(cloud!.state.requests.at(-1)!.body);
-      expect(sent).toContain(provider === 'gemini' ? 'inlineData' : '"type":"document"');
-      expect(r.document.experience[0]).toMatchObject({ company: 'Orbit Retail', role: 'Data Analyst Intern' });
-      expect(r.document.experience[0].bullets).toEqual(['built dashboards in Tableau for weekly sales']);
-      expect(r.droppedByVerification.join(' ')).toMatch(/team of 40/);
+      let sent = '';
+      cloud!.state.reply = (body) => {
+        sent = JSON.stringify(body);
+        const index = Number(/section_headings>[^[]*\[\{\\"index\\":(\d+)/.exec(sent)?.[1] ?? -1);
+        return { titles: [{ key: 'experience:0', title: 0 }], headings: [{ index, kind: 'education' }] };
+      };
+      const off = await parseUpload(await ambiguousPdf(), 'meera.pdf', { useAI: false });
+      expect(off.aiUsed).toBe(false);
+      expect(off.document.experience[0]).toMatchObject({ role: 'Orbit Retail', company: 'Data Platform' });
+      expect(off.document.customSections.map((c) => c.title)).toEqual(['STUDIES']);
+
+      const r = await parseUpload(await ambiguousPdf(), 'meera.pdf', { useAI: true });
+      expect(r.aiUsed).toBe(true);
+      expect(r.parsedBy).toBe('cloud');
+      // the file itself is never sent, only the open questions
+      expect(sent).not.toContain('base64');
+      expect(sent).not.toContain('inlineData');
+      expect(sent).not.toContain('Built dashboards');
+      expect(r.document.experience[0]).toMatchObject({ role: 'Data Platform', company: 'Orbit Retail', startDate: 'Jun 2024', endDate: 'Aug 2024' });
+      expect(r.document.experience[0].bullets).toEqual(off.document.experience[0].bullets);
+      expect(r.document.customSections).toEqual([]);
+      expect(r.document.education[0]).toMatchObject({ institution: 'Anna University' });
+      expect(r.fidelity).toMatchObject({ coverage: 1, unplacedLines: [], newWords: [] });
     }
   });
 
-  it('providers that cannot read PDFs refine the text only; Local mode sends nothing', async () => {
-    const { app } = await onlineCore('groq');
-    cloud!.state.reply = () => ({ personal: { name: 'Meera Iyer' } });
-    const r = await parseUpload(await tinyPdf(), 'meera.pdf', { useAI: true });
-    expect(r.parsedBy).toBe('cloud');
-    expect(JSON.stringify(cloud!.state.requests.at(-1)!.body)).not.toContain('base64');
+  it('AI labels that do not fit the questions are ignored, and a failing AI keeps the rules result', async () => {
+    await onlineCore('gemini');
+    cloud!.state.reply = () => ({ titles: [{ key: 'experience:7', title: 0 }, { key: 'experience:0', title: 5 }], headings: [{ index: 0, kind: 'skills' }] });
+    const odd = await parseUpload(await ambiguousPdf(), 'meera.pdf', { useAI: true });
+    expect(odd.aiUsed).toBe(false);
+    expect(odd.document.experience[0]).toMatchObject({ role: 'Orbit Retail', company: 'Data Platform' });
+    await cloud?.close();
+    await onlineCore('gemini');
+    cloud!.state.reply = () => { throw { status: 503, body: { error: { message: 'overloaded' } } }; };
+    const down = await parseUpload(await ambiguousPdf(), 'meera.pdf', { useAI: true });
+    expect(down.aiUsed).toBe(false);
+    expect(down.document.experience[0].bullets).toHaveLength(2);
+    expect(down.warnings.join(' ')).toMatch(/rule-based result was used/);
+  });
+
+  it('Local mode with the setting on sends nothing online', async () => {
+    oll = await startMockOllama();
+    oll.state.reply = () => ({ titles: [{ key: 'experience:0', title: 0 }], headings: [] });
+    const { app } = await onlineCore('groq', { ollamaUrl: oll.url });
     await request(app).put('/api/ai/settings').set(H).send({ provider: 'local' });
     const n = cloud!.state.requests.length;
-    await parseUpload(await tinyPdf(), 'r.pdf', { useAI: true });
+    const r = await parseUpload(await ambiguousPdf(), 'r.pdf', { useAI: true });
     expect(cloud!.state.requests.length).toBe(n);
+    expect(r.parsedBy).toBe('local-ai');
+    expect(r.document.experience[0]).toMatchObject({ role: 'Data Platform', company: 'Orbit Retail' });
   });
 
   it.each(['openai', 'anthropic', 'gemini'] as const)('%s: never receives email, phone or profile links in prompt text', async (provider: CloudProviderId) => {
@@ -289,7 +347,7 @@ describe('Online mode', () => {
       const sent = JSON.stringify(body);
       return { personal: { name: 'Meera Iyer', email: sent.match(/\[EMAIL_\d+\]/)?.[0] ?? '', phone: sent.match(/\[PHONE_\d+\]/)?.[0] ?? '', linkedin: sent.match(/\[LINK_\d+\]/)?.[0] ?? '' }, summary: '', experience: [], education: [], skills: { technical: [], tools: [], softSkills: [] } };
     };
-    const r = await ai().generate(resumeParserTask, { text, draft: structuredClone(DEMO_RESUME) }, { cache: false });
+    const r = await ai().generate(contactEchoTask, { text }, { cache: false });
     const sent = JSON.stringify(cloud!.state.requests.at(-1)!.body);
     expect(sent).not.toContain('meera.iyer@example.com');
     expect(sent).not.toContain('90000 11111');

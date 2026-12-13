@@ -4,7 +4,7 @@ import { produce } from 'immer';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, ArrowRight, Check, CircleDashed, FileText, Info, Loader2, ScanSearch, ShieldCheck, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { analyzeResume, type ParsedUpload, type ResumeDocument } from '@resumeforge/shared';
+import { analyzeResume, type AISettings, type LocalAIStatus, type ParsedUpload, type ResumeDocument } from '@resumeforge/shared';
 import { api, ApiError, errorMessage, reportClientError } from '@/lib/api';
 import { aiAvailable, useApp } from '@/lib/app';
 import { useCreateResume, useResumes } from '@/lib/queries';
@@ -21,9 +21,15 @@ import { ScoreRing } from '@/components/analysis/ScoreRing';
 
 const PARSED_BY: Record<ParsedUpload['parsedBy'], string> = {
   rules: 'Rule-based reading',
-  'local-ai': 'Checked by Local AI',
-  cloud: 'Checked by Online AI',
-  'cloud-pdf': 'Read by Online AI from the PDF',
+  'local-ai': 'Layout classified by Local AI',
+  cloud: 'Layout classified by Online AI',
+};
+
+/** "experience:exp_1:location" -> "Experience · location" */
+const fieldLabel = (path: string) => {
+  const [section, , field] = path.split(':');
+  const name = section === 'personal' ? 'Header' : section.charAt(0).toUpperCase() + section.slice(1);
+  return `${name} · ${field ?? ''}`;
 };
 
 const EXTRACT_STEPS = ['Contact information', 'Education', 'Experience', 'Skills', 'Projects', 'Certifications', 'Achievements', 'Resume structure'];
@@ -85,7 +91,7 @@ function ParsingProgress({ fileName, result }: { fileName: string; result: Parse
 }
 
 export default function Analyzer() {
-  const { config, ai } = useApp();
+  const { config, ai, setAI } = useApp();
   const resumes = useResumes();
   const create = useCreateResume();
   const nav = useNavigate();
@@ -94,16 +100,22 @@ export default function Analyzer() {
   const [result, setResult] = useState<ParsedUpload | null>(null);
   const [doc, setDoc] = useState<ResumeDocument | null>(null);
   const [title, setTitle] = useState('');
-  const [useAI, setUseAI] = useState(true);
+  // "Use AI to help import" is a saved setting, off by default
+  const useAI = Boolean(ai?.settings.importAssist);
   const maxMb = config?.limits.maxUploadMb ?? 5;
   const aiReady = aiAvailable(ai);
+  const setUseAI = async (v: boolean) => {
+    try {
+      const patch: Partial<AISettings> = { importAssist: v };
+      setAI((await api<{ ai: LocalAIStatus }>('/ai/settings', { method: 'PUT', body: patch })).ai);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  };
 
   const update = useCallback((recipe: (d: ResumeDocument) => void) => setDoc((d) => (d ? produce(d, recipe) : d)), []);
 
-  const [lastFile, setLastFile] = useState<File | null>(null);
-  const onlineReady = ai?.provider === 'cloud' && ai.online.configured && ai.online.pdfCapable;
-  const upload = async (file: File, reread?: 'cloud') => {
-    setLastFile(file);
+  const upload = async (file: File) => {
     if (file.size > maxMb * 1024 * 1024) { toast.error(`File is larger than ${maxMb} MB.`); return; }
     if (!/\.(pdf|docx|txt)$/i.test(file.name)) { toast.error('Only PDF, DOCX and TXT files are supported.'); return; }
     setFileName(file.name);
@@ -124,7 +136,6 @@ export default function Analyzer() {
       const form = new FormData();
       form.append('file', new Blob([bytes!], { type: file.type || 'application/octet-stream' }), file.name);
       form.append('useAI', String(useAI && aiReady));
-      if (reread) form.append('reread', reread);
       return api<ParsedUpload>('/resumes/upload', { form });
     };
     try {
@@ -173,10 +184,10 @@ export default function Analyzer() {
             <div className="grid gap-3">
               <Dropzone onFile={upload} maxMb={maxMb} />
               <label className={cn('flex items-center gap-3 rounded-lg border p-3 text-sm', !aiReady && 'opacity-60')}>
-                <Switch checked={useAI && aiReady} disabled={!aiReady} onCheckedChange={setUseAI} />
+                <Switch checked={useAI && aiReady} disabled={!aiReady} onCheckedChange={(v) => void setUseAI(v)} aria-label="Use AI to help import" />
                 <div>
-                  <div className="font-medium">AI-assisted parsing</div>
-                  <div className="text-xs text-muted-foreground">{aiReady ? 'Refines the rule-based parser. Every AI-extracted value is checked against your file — anything not in it is discarded.' : 'Local AI unavailable — the rule-based parser will be used.'}</div>
+                  <div className="font-medium">Use AI to help import</div>
+                  <div className="text-xs text-muted-foreground">{aiReady ? 'Off by default — the rules read the whole file on their own. When on, the AI only answers layout questions (which part is the job title, what an unusual heading means); it never writes or changes your text, and its answer is kept only if every word still matches your file.' : 'AI unavailable — the rule-based reader is used (it reads the whole file without AI).'}</div>
                 </div>
               </label>
             </div>
@@ -220,6 +231,24 @@ export default function Analyzer() {
                   {result.warnings.map((w) => <div key={w} className="text-muted-foreground">• {w}</div>)}
                 </div>
               )}
+              {result.fidelity && result.fidelity.unplacedLines.length > 0 && (
+                <div className="grid gap-2 rounded-xl border border-danger/30 bg-danger/5 p-4 text-sm" role="region" aria-label="Unplaced text">
+                  <div className="flex items-center gap-2 font-medium"><AlertTriangle className="size-4 text-danger" /> Unplaced text</div>
+                  <p className="text-xs text-muted-foreground">These lines from your file did not fit any field. Copy them where they belong so nothing is lost.</p>
+                  <ul className="grid gap-1">
+                    {result.fidelity.unplacedLines.map((l, i) => <li key={`${i}-${l}`} className="select-all rounded border bg-card px-2 py-1 font-mono text-xs">{l}</li>)}
+                  </ul>
+                </div>
+              )}
+              {result.lowConfidence.length > 0 && (
+                <details className="rounded-xl border border-warning/30 bg-warning/5 p-4 text-sm">
+                  <summary className="flex cursor-pointer items-center gap-2 font-medium"><Info className="size-4 text-warning" /> {result.lowConfidence.length} field(s) to check</summary>
+                  <p className="mt-1 text-xs text-muted-foreground">The reader was less sure where these values belong. They are highlighted in the editor below.</p>
+                  <ul className="mt-2 grid gap-1 text-xs">
+                    {result.lowConfidence.map((c) => <li key={c.path}><span className="font-medium">{fieldLabel(c.path)}</span>: “{c.value}” <span className="text-muted-foreground">({c.reason})</span></li>)}
+                  </ul>
+                </details>
+              )}
               <ResumeEditor doc={doc} update={update} ctx={{ versionId: null, flush: async () => {} }} />
             </div>
             <div className="grid content-start gap-4 lg:sticky lg:top-6">
@@ -235,18 +264,20 @@ export default function Analyzer() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge variant={result.aiUsed ? 'primary' : 'muted'}>{PARSED_BY[result.parsedBy]}</Badge>
                         <Badge variant={result.quality.score >= 85 ? 'success' : result.quality.score >= 70 ? 'warning' : 'danger'} title={result.quality.issues.join('\n')}>Reading quality {result.quality.score}/100</Badge>
+                        {result.fidelity && (
+                          <Badge variant={result.fidelity.coverage >= 1 && !result.fidelity.newWords.length ? 'success' : 'warning'} title={`${result.fidelity.placedTokens} of ${result.fidelity.sourceTokens} words placed; ${result.fidelity.newWords.length} new word(s)`}>
+                            Words placed {Math.floor(result.fidelity.coverage * 1000) / 10}%
+                          </Badge>
+                        )}
                       </div>
                       {result.quality.issues.length > 0 && <ul className="text-xs text-muted-foreground">{result.quality.issues.slice(0, 4).map((i) => <li key={i}>• {i}</li>)}</ul>}
-                      {result.fileType === 'pdf' && result.parsedBy !== 'cloud-pdf' && result.quality.score < 95 && onlineReady && lastFile && (
-                        <Button size="xs" variant="outline" onClick={() => void upload(lastFile, 'cloud')}>Re-read the PDF with {ai?.online.providerLabel ?? 'Online AI'}</Button>
-                      )}
                       <p className="text-xs text-muted-foreground">Once saved, ResumeForge exports with ATS-safe templates, so layout issues in the original file won’t carry over.</p>
                     </div>
                   </div>
                   <FormattingChecklist checks={originalCheck.formatting} />
                   {result.droppedByVerification.length > 0 && (
                     <details className="rounded-lg border p-3 text-xs">
-                      <summary className="flex cursor-pointer items-center gap-1.5 font-medium"><ShieldCheck className="size-3.5 text-success" /> {result.droppedByVerification.length} AI value(s) discarded — not found in your file</summary>
+                      <summary className="flex cursor-pointer items-center gap-1.5 font-medium"><ShieldCheck className="size-3.5 text-success" /> AI suggestions rejected by the fidelity check</summary>
                       <ul className="mt-2 grid gap-0.5 text-muted-foreground">{result.droppedByVerification.map((d) => <li key={d}>{d}</li>)}</ul>
                     </details>
                   )}

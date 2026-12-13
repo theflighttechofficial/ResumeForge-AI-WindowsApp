@@ -16,7 +16,7 @@ import { Switch } from '@/components/ui/misc';
 
 /** What Online mode sends, in one sentence, shown wherever it can be turned on. */
 export const ONLINE_DISCLOSURE =
-  'In Online mode, the resume and job text needed for each AI request is sent to the AI provider whose API key you add (and, for providers that read PDFs, a hard-to-read PDF itself). Email addresses, phone numbers and profile links are replaced with placeholders first. That provider’s API terms apply. Everything else — storage, scoring, matching, exports — stays on this computer.';
+  'In Online mode, the resume and job text needed for each AI request is sent to the AI provider whose API key you add. Email addresses, phone numbers and profile links are replaced with placeholders first. That provider’s API terms apply. Everything else — storage, scoring, matching, exports — stays on this computer.';
 
 async function saveSettings(patch: Partial<AISettings>): Promise<LocalAIStatus> {
   return (await api<{ ai: LocalAIStatus }>('/ai/settings', { method: 'PUT', body: patch })).ai;
@@ -269,13 +269,6 @@ export function ProviderChoice() {
       setBusy(false);
     }
   };
-  const togglePdf = async (v: boolean) => {
-    try {
-      setAI(await saveSettings({ cloudPdfFallback: v }));
-    } catch (e) {
-      toast.error(errorMessage(e));
-    }
-  };
   const options = [
     ...(ai.localAvailable ? [{ id: 'local' as const, icon: Laptop, title: 'Local AI (Ollama)', text: 'Private and offline. Runs on this computer.' }] : []),
     { id: 'cloud' as const, icon: Cloud, title: 'Online mode', text: 'Your own API key from any AI provider. Fast on any computer; needs internet.' },
@@ -312,17 +305,6 @@ export function ProviderChoice() {
             <div className="rounded-xl border bg-card p-4"><ApiKeySetup onSaved={() => setAdding(false)} /></div>
           ) : (
             <div><Button variant="outline" size="sm" onClick={() => setAdding(true)}><KeyRound /> Add another API key</Button></div>
-          )}
-          {hasKeys && (
-            <label className="flex items-start justify-between gap-4 rounded-lg border bg-card p-3 text-sm">
-              <span>
-                <span className="font-semibold">Let the online AI re-read hard PDFs</span>
-                <span className="block text-xs text-muted-foreground">
-                  When a two-column or unusual PDF comes out jumbled, {ai.online.pdfCapable ? `${ai.online.providerLabel} reads the original file` : 'a provider that reads PDFs (OpenAI, Claude or Gemini) reads the original file'}. Every value is still checked against your file.
-                </span>
-              </span>
-              <Switch checked={ai.settings.cloudPdfFallback} onCheckedChange={togglePdf} aria-label="Let the online AI re-read hard PDFs" />
-            </label>
           )}
         </div>
       )}

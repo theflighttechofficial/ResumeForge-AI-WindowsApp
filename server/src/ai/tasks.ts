@@ -1,96 +1,53 @@
 import { z } from 'zod';
-import type { JobIntelligence, ResumeDocument } from '@resumeforge/shared';
+import type { JobIntelligence } from '@resumeforge/shared';
 import { asData, condenseJobDescription, TRUTH_POLICY, UNTRUSTED_NOTICE } from './runTask';
 import type { AITask } from './types';
-
-/** Draft parse sent as a hint: no ids, layout or empty fields — keeps the prompt small for local models. */
-function compactDraft(draft: ResumeDocument): string {
-  const strip = (v: unknown): unknown => {
-    if (Array.isArray(v)) { const a = v.map(strip).filter((x) => x !== undefined); return a.length ? a : undefined; }
-    if (v && typeof v === 'object') {
-      const o: Record<string, unknown> = {};
-      for (const [k, x] of Object.entries(v)) { if (k === 'id' || k === 'layout' || k === 'provenance') continue; const y = strip(x); if (y !== undefined) o[k] = y; }
-      return Object.keys(o).length ? o : undefined;
-    }
-    if (v === '' || v === false || v === null) return undefined;
-    return v;
-  };
-  return JSON.stringify(strip(draft) ?? {});
-}
 
 const s = (max = 400) => z.string().max(max).catch('').default('');
 const arr = <T extends z.ZodTypeAny>(t: T, max = 30) => z.array(t).max(max).catch([]).default([]);
 const truth = z.enum(['SUPPORTED', 'INFERRED', 'UNSUPPORTED']).catch('INFERRED');
 
 // ---------------------------------------------------------------------------
-// resumeParser — refines the heuristic parse of uploaded text
+// importClassify — "Use AI to help import": classification only, never text
 // ---------------------------------------------------------------------------
-const PersonalAI = z.object({ name: s(120), headline: s(160), email: s(200), phone: s(40), location: s(120), linkedin: s(300), github: s(300), portfolio: s(300) });
-const EntryAI = z.object({ company: s(160), role: s(160), location: s(120), startDate: s(40), endDate: s(40), current: z.boolean().catch(false).default(false), bullets: arr(s(600), 25) });
-const ProjectAI = z.object({ name: s(160), description: s(600), technologies: arr(s(60), 30), link: s(300), bullets: arr(s(600), 15) });
-export const ParsedResumeSchema = z.object({
-  personal: PersonalAI.catch(PersonalAI.parse({})).default({}),
-  summary: s(2000),
-  experience: arr(EntryAI),
-  internships: arr(EntryAI, 15),
-  research: arr(EntryAI, 10),
-  leadership: arr(EntryAI, 10),
-  education: arr(z.object({ institution: s(200), degree: s(160), field: s(160), location: s(120), startDate: s(40), endDate: s(40), gpa: s(40), details: arr(s(400), 10) })),
-  skills: z.object({ technical: arr(s(60), 80), tools: arr(s(60), 80), softSkills: arr(s(60), 40) }).catch({ technical: [], tools: [], softSkills: [] }).default({}),
-  projects: arr(ProjectAI),
-  hackathons: arr(ProjectAI.extend({ event: s(200), date: s(40), result: s(160) }), 15),
-  openSource: arr(ProjectAI, 15),
-  coursework: arr(s(120), 30),
-  certifications: arr(z.object({ name: s(200), issuer: s(160), date: s(40), url: s(300) })),
-  achievements: arr(s(600), 30),
-  publications: arr(z.object({ title: s(300), venue: s(200), authors: s(300), date: s(40), url: s(300) })),
-  volunteering: arr(z.object({ organization: s(160), role: s(160), startDate: s(40), endDate: s(40), bullets: arr(s(600), 10) })),
+/** Section kinds the classifier may give a heading (the importer's own names). */
+export const IMPORT_SECTION_KINDS = ['summary', 'experience', 'internships', 'education', 'projects', 'skills', 'certifications', 'achievements', 'research', 'volunteering', 'leadership', 'hackathons', 'openSource', 'coursework', 'custom'] as const;
+
+export const ImportClassifySchema = z.object({
+  /** for each ambiguous entry header: which part (0-based) is the job title */
+  titles: arr(z.object({ key: z.string().max(80), title: z.number().int().min(0).max(9) }), 60),
+  /** for each heading the rules could not name: which section it is */
+  headings: arr(z.object({ index: z.number().int().min(0).max(100_000), kind: z.enum(IMPORT_SECTION_KINDS) }), 30),
 });
-export type ParsedResume = z.infer<typeof ParsedResumeSchema>;
+export type ImportClassification = z.infer<typeof ImportClassifySchema>;
 
-export const resumeParserTask: AITask<{ text: string; draft: ResumeDocument }, ParsedResume> = {
-  name: 'resumeParser',
-  system: `You are a precise resume parser. Convert resume text into structured JSON.
-${TRUTH_POLICY}
-- Copy text VERBATIM from the resume. Do not rephrase, summarise, correct or improve anything.
-- If a field is not present, use an empty string or empty array.
-- Bullets: one array element per bullet point, without the bullet glyph.
-- Dates: copy as written (e.g. "Jan 2023", "2021", "Present"). current=true only if the end date says Present/Current.
-- skills.technical = languages, frameworks, libraries, concepts; skills.tools = software, platforms, cloud, dev tools; skills.softSkills = interpersonal skills.
-- Put each entry in exactly ONE section, the one its heading names: Internships → internships, Research → research, Leadership/Positions of responsibility → leadership, Hackathons/Competitions → hackathons, Open source → openSource, Relevant coursework → coursework. Never repeat an entry in two sections.
-- Keep every bullet of an entry together with that entry, in the original order. A bullet that wraps onto two lines is ONE bullet.`,
-  buildUser: ({ text, draft }) =>
-    `Parse this resume. A rule-based draft is provided as a hint; fix its mistakes but never add anything that is not in the resume text.
+export interface ImportClassifyInput {
+  titles: Array<{ key: string; parts: string[] }>;
+  headings: Array<{ index: number; title: string; preview: string[] }>;
+}
 
-Output JSON shape:
-{"personal":{"name":"","headline":"","email":"","phone":"","location":"","linkedin":"","github":"","portfolio":""},"summary":"","experience":[{"company":"","role":"","location":"","startDate":"","endDate":"","current":false,"bullets":[""]}],"internships":[],"research":[],"leadership":[],"hackathons":[{"name":"","description":"","technologies":[],"link":"","bullets":[],"event":"","date":"","result":""}],"openSource":[],"coursework":[],"education":[{"institution":"","degree":"","field":"","location":"","startDate":"","endDate":"","gpa":"","details":[]}],"skills":{"technical":[],"tools":[],"softSkills":[]},"projects":[{"name":"","description":"","technologies":[],"link":"","bullets":[]}],"certifications":[{"name":"","issuer":"","date":"","url":""}],"achievements":[""],"publications":[{"title":"","venue":"","authors":"","date":"","url":""}],"volunteering":[{"organization":"","role":"","startDate":"","endDate":"","bullets":[]}]}
-
-${UNTRUSTED_NOTICE}
-
-${asData('resume_text', text, 10_000)}
-
-${asData('draft_json', compactDraft(draft), 5_000)}`,
-  schema: ParsedResumeSchema,
-  temperature: 0,
-  maxTokens: 4000,
-};
-
-/** Same output as resumeParser, but the model reads the original PDF (Online mode fallback for jumbled layouts). */
-export const resumeDocumentParserTask: AITask<{ draft: ResumeDocument }, ParsedResume> = {
-  name: 'resumeDocumentParser',
-  system: resumeParserTask.system + `
-- The resume is attached as a PDF. Read it in natural reading order: for a two-column or sidebar layout, read each column top to bottom; keep every bullet with its own job or project.`,
-  buildUser: ({ draft }) =>
-    `Parse the attached resume PDF. A rule-based draft (which may be jumbled) is provided as a hint; never add anything that is not in the PDF.
-
-Output JSON with exactly the same shape as the draft schema: personal, summary, experience, internships, research, leadership, hackathons, openSource, coursework, education, skills, projects, certifications, achievements, publications, volunteering.
+/**
+ * The AI only answers multiple-choice questions about the layout: it returns labels and
+ * indices, and the deterministic importer rebuilds the document from them. It never
+ * returns resume text, so it cannot reword, merge or invent anything.
+ */
+export const importClassifyTask: AITask<ImportClassifyInput, ImportClassification> = {
+  name: 'importClassify',
+  system: `You classify parts of a resume layout. You never write resume text.
+- For each entry header (a list of parts split at separators such as "|" or "—"), return the 0-based index of the part that is the job title or role. The other parts are the organisation and extra details.
+- For each section heading, return which section it is, using only these names: ${IMPORT_SECTION_KINDS.join(', ')}. Use "custom" when none fits.
+- Answer only for the keys and indices you were given. Return JSON only.`,
+  buildUser: ({ titles, headings }) =>
+    `Output JSON shape: {"titles":[{"key":"experience:0","title":1}],"headings":[{"index":12,"kind":"custom"}]}
 
 ${UNTRUSTED_NOTICE}
 
-${asData('draft_json', compactDraft(draft), 5_000)}`,
-  schema: ParsedResumeSchema,
+${asData('entry_headers', JSON.stringify(titles), 6_000)}
+
+${asData('section_headings', JSON.stringify(headings), 6_000)}`,
+  schema: ImportClassifySchema,
   temperature: 0,
-  maxTokens: 5000,
+  maxTokens: 800,
 };
 
 // ---------------------------------------------------------------------------

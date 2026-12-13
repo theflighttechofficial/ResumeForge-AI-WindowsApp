@@ -60,8 +60,8 @@ export interface BuildResult {
   ambiguous: {
     /** entry headers split in source order because no part reads like a job title */
     titles: Array<{ key: string; parts: string[] }>;
-    /** headings kept as custom sections (line index into the extracted lines) */
-    headings: Array<{ index: number; title: string }>;
+    /** headings kept as custom sections (line index into the extracted lines, first lines below it) */
+    headings: Array<{ index: number; title: string; preview: string[] }>;
   };
 }
 
@@ -562,7 +562,7 @@ export function buildDocument(lines: Line[], overrides: BuildOverrides = {}): Bu
     consumedLabels: ctx.labels,
     sectionKinds: sections.map((s) => s.kind),
     notes,
-    ambiguous: { titles: ctx.titles, headings: sections.filter((s) => s.kind === 'custom').map((s) => ({ index: s.headingIndex, title: s.title })) },
+    ambiguous: { titles: ctx.titles, headings: sections.filter((s) => s.kind === 'custom' && s.headingIndex >= 0).map((s) => ({ index: s.headingIndex, title: s.title, preview: s.lines.slice(0, 3).map((l) => l.text.slice(0, 120)) })) },
   };
 }
 

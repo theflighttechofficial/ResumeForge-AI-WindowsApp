@@ -37,12 +37,11 @@ resumesRouter.post('/', validateBody(CreateResumeRequest.extend({ fileId: z.stri
 resumesRouter.post('/upload', uploadSingle('file'), async (req, res) => {
   const file = req.file;
   if (!file) throw badRequest('Attach a resume file (PDF, DOCX or TXT).');
-  const useAI = String(req.body?.useAI ?? 'true') !== 'false';
-  // the user asked the online AI to re-read the original PDF (Online mode only)
-  const forceOnlinePdf = ['cloud', 'gemini'].includes(String(req.body?.reread ?? ''));
+  // "Use AI to help import" is off unless the request turns it on (classification only)
+  const useAI = String(req.body?.useAI ?? 'false') === 'true';
   let parsed: Awaited<ReturnType<typeof parseUpload>>;
   try {
-    parsed = await parseUpload(file.buffer, file.originalname || 'resume', { useAI: useAI || forceOnlinePdf, forceOnlinePdf });
+    parsed = await parseUpload(file.buffer, file.originalname || 'resume', { useAI });
   } catch (err) {
     // keep a trace of every failed upload (no file content) so problems can be diagnosed
     logger.warn('resume upload failed', { size: file.size, ext: (file.originalname.split('.').pop() ?? '').slice(0, 8), err: String((err as Error)?.message ?? err).slice(0, 200) });
