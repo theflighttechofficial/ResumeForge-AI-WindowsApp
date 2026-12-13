@@ -108,7 +108,7 @@ function EntrySection({ section, doc, update, ctx, hidden, onToggle }: { section
           </Field>
         </ItemCard>
       ))}
-      <Button type="button" variant="outline" size="sm" onClick={() => update((d) => { d[section].push({ id: newId(c.prefix), company: '', role: '', location: '', startDate: '', endDate: '', current: false, bullets: [''] }); })}><Plus /> {c.add}</Button>
+      <Button type="button" variant="outline" size="sm" onClick={() => update((d) => { d[section].push({ id: newId(c.prefix), company: '', role: '', location: '', startDate: '', endDate: '', current: false, subtitle: '', endNote: '', venue: '', bullets: [''] }); })}><Plus /> {c.add}</Button>
     </Section>
   );
 }
@@ -148,7 +148,7 @@ function ProjectSection({ section, doc, update, ctx, hidden, onToggle }: { secti
         </ItemCard>
       ))}
       <Button type="button" variant="outline" size="sm" onClick={() => update((d) => {
-        const base = { id: newId(c.prefix), name: '', description: '', technologies: [], link: '', bullets: [''] };
+        const base = { id: newId(c.prefix), name: '', description: '', technologies: [], link: '', context: '', bullets: [''] };
         (d[section] as Array<Record<string, unknown>>).push(section === 'hackathons' ? { ...base, event: '', date: '', result: '' } : base);
       })}><Plus /> {c.add}</Button>
     </Section>
@@ -207,7 +207,7 @@ export function ResumeEditor({ doc, update, ctx }: { doc: ResumeDocument; update
             </Field>
           </ItemCard>
         ))}
-        <Button type="button" variant="outline" size="sm" onClick={() => update((d) => { d.education.push({ id: newId('edu'), institution: '', degree: '', field: '', location: '', startDate: '', endDate: '', gpa: '', details: [] }); })}><Plus /> Add education</Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => update((d) => { d.education.push({ id: newId('edu'), institution: '', degree: '', field: '', location: '', startDate: '', endDate: '', gpa: '', scoreLabel: '', endNote: '', details: [] }); })}><Plus /> Add education</Button>
       </Section>
     ),
     skills: (

@@ -11,6 +11,7 @@ import {
   type Project,
   type ResumeDocument,
   type SectionKey,
+  type Skills,
 } from '@resumeforge/shared';
 
 /**
@@ -230,7 +231,7 @@ function parseExperience(lines: string[]): Experience[] {
   const out: Experience[] = [];
   let cur: Experience | null = null;
   const start = () => {
-    cur = { id: newId('exp'), company: '', role: '', location: '', startDate: '', endDate: '', current: false, bullets: [] };
+    cur = { id: newId('exp'), company: '', role: '', location: '', startDate: '', endDate: '', current: false, subtitle: '', endNote: '', venue: '', bullets: [] };
     out.push(cur);
     return cur;
   };
@@ -283,7 +284,7 @@ function parseEducation(lines: string[]): Education[] {
   const out: Education[] = [];
   let cur: Education | null = null;
   const start = () => {
-    cur = { id: newId('edu'), institution: '', degree: '', field: '', location: '', startDate: '', endDate: '', gpa: '', details: [] };
+    cur = { id: newId('edu'), institution: '', degree: '', field: '', location: '', startDate: '', endDate: '', gpa: '', scoreLabel: '', endNote: '', details: [] };
     out.push(cur);
     return cur;
   };
@@ -336,8 +337,8 @@ function splitSkills(s: string): string[] {
 }
 
 function parseSkills(lines: string[]): ResumeDocument['skills'] {
-  const skills = { technical: [] as string[], tools: [] as string[], softSkills: [] as string[] };
-  const add = (bucket: keyof typeof skills, name: string) => {
+  const skills = { categories: [] as Skills['categories'], technical: [] as string[], tools: [] as string[], softSkills: [] as string[] };
+  const add = (bucket: 'technical' | 'tools' | 'softSkills', name: string) => {
     if (![...skills.technical, ...skills.tools, ...skills.softSkills].some((s) => s.toLowerCase() === name.toLowerCase())) skills[bucket].push(name);
   };
   // "Languages: A, B; Frameworks: C, D" → one labelled segment each
@@ -372,7 +373,7 @@ function parseProjects(lines: string[]): Project[] {
   const out: Project[] = [];
   let cur: Project | null = null;
   const start = (name: string) => {
-    cur = { id: newId('proj'), name, description: '', technologies: [], link: '', bullets: [] };
+    cur = { id: newId('proj'), name, description: '', technologies: [], link: '', context: '', bullets: [] };
     out.push(cur);
     return cur;
   };

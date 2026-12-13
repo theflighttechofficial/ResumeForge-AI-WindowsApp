@@ -11,7 +11,7 @@ const id = () => z.string().min(1).max(64);
 
 export const PersonalSchema = z.object({
   name: str(120),
-  headline: str(160),
+  headline: str(300),
   email: str(200),
   phone: str(40),
   location: str(120),
@@ -24,10 +24,16 @@ export const ExperienceSchema = z.object({
   id: id(),
   company: str(160),
   role: str(160),
+  /** a line under the header, e.g. "Project: ..." or a department */
+  subtitle: str(300),
   location: str(120),
   startDate: str(40),
   endDate: str(40),
+  /** a note written after the end date, e.g. "(expected)" */
+  endNote: str(60),
   current: z.boolean().default(false),
+  /** research: where the work was submitted, accepted or published */
+  venue: str(200),
   bullets: z.array(z.string().max(600)).max(30).default([]),
 });
 
@@ -40,6 +46,10 @@ export const EducationSchema = z.object({
   startDate: str(40),
   endDate: str(40),
   gpa: str(40),
+  /** the score label as written: "CGPA", "GPA", "Percentage"... Empty means "GPA". */
+  scoreLabel: str(30),
+  /** a note written after the end date, e.g. "(expected)" */
+  endNote: str(60),
   details: z.array(z.string().max(400)).max(15).default([]),
 });
 
@@ -49,6 +59,8 @@ export const ProjectSchema = z.object({
   description: str(600),
   technologies: z.array(z.string().max(60)).max(40).default([]),
   link: str(300),
+  /** right-column context that is not a link, e.g. "Personal project, 2026" or an event */
+  context: str(200),
   bullets: z.array(z.string().max(600)).max(20).default([]),
 });
 
@@ -90,7 +102,22 @@ export const HackathonSchema = ProjectSchema.extend({
   result: str(160),
 });
 
+/** A labeled skills row as written on the resume, e.g. "Languages: Python, SQL". */
+export const SkillCategorySchema = z.object({
+  id: id(),
+  label: str(80),
+  items: z.array(z.string().max(80)).max(80).default([]),
+});
+
+/** A section the app has no dedicated form for, kept with its original title. */
+export const CustomSectionSchema = z.object({
+  id: id(),
+  title: str(120),
+  lines: z.array(z.string().max(600)).max(60).default([]),
+});
+
 export const SkillsSchema = z.object({
+  categories: z.array(SkillCategorySchema).max(20).default([]),
   technical: z.array(z.string().max(60)).max(80).default([]),
   tools: z.array(z.string().max(60)).max(80).default([]),
   softSkills: z.array(z.string().max(60)).max(40).default([]),
@@ -189,6 +216,7 @@ export const ResumeDocumentSchema = z.object({
   hackathons: z.array(HackathonSchema).max(20).default([]),
   openSource: z.array(ProjectSchema).max(20).default([]),
   coursework: z.array(z.string().max(120)).max(30).default([]),
+  customSections: z.array(CustomSectionSchema).max(10).default([]),
   layout: LayoutSchema.default({}),
   /**
    * Resume Truth System: provenance of individual statements, keyed by
@@ -207,6 +235,8 @@ export type Publication = z.infer<typeof PublicationSchema>;
 export type Volunteering = z.infer<typeof VolunteeringSchema>;
 export type Hackathon = z.infer<typeof HackathonSchema>;
 export type Skills = z.infer<typeof SkillsSchema>;
+export type SkillCategory = z.infer<typeof SkillCategorySchema>;
+export type CustomSection = z.infer<typeof CustomSectionSchema>;
 export type ResumeLayout = z.infer<typeof LayoutSchema>;
 export type ResumeDocument = z.infer<typeof ResumeDocumentSchema>;
 
@@ -241,7 +271,7 @@ export function isSectionEmpty(doc: ResumeDocument, key: SectionKey): boolean {
     case 'summary':
       return !doc.summary.trim();
     case 'skills':
-      return doc.skills.technical.length + doc.skills.tools.length + doc.skills.softSkills.length === 0;
+      return allSkills(doc).length === 0;
     case 'achievements':
       return doc.achievements.every((a) => !a.text.trim());
     case 'coursework':
@@ -249,6 +279,11 @@ export function isSectionEmpty(doc: ResumeDocument, key: SectionKey): boolean {
     default:
       return (doc[key] as unknown[]).length === 0;
   }
+}
+
+/** Every listed skill: the labeled categories first, then the technical / tools / soft lists. */
+export function allSkills(doc: ResumeDocument): string[] {
+  return [...doc.skills.categories.flatMap((c) => c.items), ...doc.skills.technical, ...doc.skills.tools, ...doc.skills.softSkills].filter((s) => s.trim());
 }
 
 /** Every Experience-shaped item with the section it belongs to. */
