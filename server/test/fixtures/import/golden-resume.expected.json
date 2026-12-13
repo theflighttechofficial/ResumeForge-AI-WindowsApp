@@ -1,0 +1,292 @@
+{
+  "personal": {
+    "name": "K. NILA RAGHAVAN",
+    "headline": "Data Analyst | SQL, Python, Statistics, Data Pipelines, Dashboards",
+    "email": "nila.raghavan@example.com",
+    "phone": "+91 98765 43210",
+    "location": "",
+    "linkedin": "linkedin.com/in/nila-raghavan-7a1b2c3d4",
+    "github": "github.com/nila-raghavan-demo",
+    "portfolio": ""
+  },
+  "summary": "Computer Science (AI and Data Analytics) undergraduate with industry experience automating document analytics at Harbourline. Builds complete analyses on real data: ingestion, cleaning, statistical validation, modeling, and dashboards, tested against baselines.",
+  "education": [
+    {
+      "institution": "Coastal Institute of Higher Education and Research (CIHER)",
+      "location": "Madurai, India",
+      "degree": "B.Tech",
+      "field": "Computer Science and Engineering (AI and Data Analytics)",
+      "scoreLabel": "CGPA",
+      "gpa": "8.7 / 10",
+      "startDate": "2024",
+      "endDate": "2028",
+      "endNote": "(expected)",
+      "details": []
+    }
+  ],
+  "experience": [
+    {
+      "company": "Harbourline & Sons Construction",
+      "role": "Data Analyst Intern, Data Analytics Department",
+      "subtitle": "Project: Automated Tender Document Intelligence Using Hybrid RAG and OCR",
+      "location": "Madurai",
+      "startDate": "May 2026",
+      "endDate": "Jul 2026",
+      "endNote": "",
+      "current": false,
+      "venue": "",
+      "bullets": [
+        "Built a hybrid RAG pipeline (FAISS + BM25, Reciprocal Rank Fusion) with GPT-4o extraction and GPT-4o-mini verification that fills Excel checklists across 11 inspection sheet types from 900+ page contract PDFs.",
+        "Cut a 2 to 3 day manual process to 20 minutes per run and LLM cost by 87% ($30 to $4) via offline embeddings and caching.",
+        "Added Tesseract OCR for scanned drawing PDFs; both tools adopted by the team, earning a letter of recommendation."
+      ]
+    },
+    {
+      "company": "Bluefern Digital (OPC) Pvt. Ltd.",
+      "role": "Web Design and Development Intern (Remote)",
+      "subtitle": "",
+      "location": "",
+      "startDate": "May 2025",
+      "endDate": "Jul 2025",
+      "endNote": "",
+      "current": false,
+      "venue": "",
+      "bullets": [
+        "Rebuilt the company site in React and Tailwind; fixed mobile layouts on 4 client sites; added a Node.js form backend."
+      ]
+    }
+  ],
+  "internships": [],
+  "projects": [
+    {
+      "name": "SkyQueue",
+      "description": "Airspace analytics for regional airports from open ADS-B data",
+      "link": "skyqueue-demo.netlify.app",
+      "context": "",
+      "technologies": [
+        "Python",
+        "DuckDB",
+        "ClickHouse",
+        "Redpanda (Kafka)",
+        "FastAPI",
+        "Grafana",
+        "gradient boosting",
+        "JavaScript",
+        "Docker"
+      ],
+      "bullets": [
+        "Streamed 88 GB of ADS-B history (1.6M aircraft-days), reconstructed 15,200 flights near Madurai; detectors flag holds, go-arounds, diversions.",
+        "Oct 2026: 87 holds (702 min, 1.5% of arrivals), 12.1 t fuel and 38.2 t CO2 burned holding; median extra arrival time 1.8 min.",
+        "Delay model on unseen days: MAE 2.61 min, 13% below hour-of-day baseline; live map, replays, dashboards; 37 tests."
+      ]
+    },
+    {
+      "name": "LedgerWatch AI",
+      "description": "Payment risk analytics on cloud mainframes",
+      "link": "",
+      "context": "Open Finance Datathon 2026",
+      "technologies": [
+        "Python",
+        "pandas",
+        "scikit-learn",
+        "Snap ML",
+        "matplotlib",
+        "AML-Synth (synthetic, 640K test transactions)"
+      ],
+      "bullets": [
+        "Engineered account and counterparty network features that lifted laundering detection PR-AUC from 0.071 to 0.498 (recall 0.69); ruled out a channel artifact (PR-AUC held at 0.45 without it).",
+        "Review bands catch 76% of laundering while reviewing 2.8% of traffic; 54% of patterns flagged before the final transfer."
+      ]
+    },
+    {
+      "name": "LeafScript",
+      "description": "Palm-leaf manuscript reader and writer",
+      "link": "",
+      "context": "Personal project, 2026",
+      "technologies": [
+        "Website",
+        "offline app",
+        "GitHub Actions (Android APK, iOS)"
+      ],
+      "bullets": [
+        "Reads palm-leaf manuscripts from photos; transliteration and translation run offline.",
+        "Website live on Netlify; offline app packaged for Android (APK) and iOS through GitHub Actions."
+      ]
+    },
+    {
+      "name": "PingSort",
+      "description": "LLM notification routing (Python, Groq, Llama 3.1 8B, Whisper)",
+      "link": "",
+      "context": "City Hack Week 2026",
+      "technologies": [],
+      "bullets": [
+        "Routes customer messages and voice notes using past-message evidence: 81% type and 72% action accuracy on 120 messages."
+      ]
+    },
+    {
+      "name": "PotholeNet",
+      "description": "Road damage analytics (Python, YOLOv8, OpenCV, GeoJSON)",
+      "link": "",
+      "context": "CIHER Research Day 2026",
+      "technologies": [],
+      "bullets": [
+        "YOLOv8 ensemble, Monte Carlo Dropout: mAP50 0.612 (RDD2022), 31% fewer false positives; repair-cost estimates."
+      ]
+    },
+    {
+      "name": "Roastr.",
+      "description": "Public-profile analytics (React, TypeScript, Express, Gemini)",
+      "link": "roastr-demo.vercel.app",
+      "context": "",
+      "technologies": [],
+      "bullets": [
+        "Pulls public stats from 28 platform APIs into profile signals and shareable cards; Gemini, Groq, and local fallback chain."
+      ]
+    }
+  ],
+  "research": [
+    {
+      "company": "",
+      "role": "TAB-ABSTAIN: Abstention in LLM Tabular Question Answering",
+      "subtitle": "",
+      "location": "",
+      "startDate": "",
+      "endDate": "",
+      "endNote": "",
+      "current": false,
+      "venue": "Submitted in ICDSA 27",
+      "bullets": [
+        "Built a 9,820-item benchmark from 4,110 FinQA tables in 5 variants; evaluated Qwen2.5-3B, Qwen2.5-7B, and Llama-3.1-8B. Models abstain far more on missing evidence than on contradictory or underspecified questions."
+      ]
+    }
+  ],
+  "skills": {
+    "categories": [
+      {
+        "label": "Languages",
+        "items": [
+          "Python",
+          "C++",
+          "SQL",
+          "JavaScript",
+          "TypeScript",
+          "HTML"
+        ]
+      },
+      {
+        "label": "Data and Analytics",
+        "items": [
+          "pandas",
+          "NumPy",
+          "DuckDB",
+          "ClickHouse",
+          "PostgreSQL",
+          "MySQL",
+          "MongoDB",
+          "Advanced Excel",
+          "matplotlib",
+          "Grafana"
+        ]
+      },
+      {
+        "label": "Statistics and ML",
+        "items": [
+          "hypothesis and permutation testing",
+          "FDR control",
+          "scikit-learn",
+          "gradient boosting",
+          "XGBoost",
+          "SHAP"
+        ]
+      },
+      {
+        "label": "Tools",
+        "items": [
+          "Kafka (Redpanda)",
+          "FastAPI",
+          "Docker",
+          "Git",
+          "Linux",
+          "RAG (FAISS, BM25)",
+          "GPT-4o",
+          "Gemini",
+          "Groq",
+          "Tesseract OCR"
+        ]
+      }
+    ],
+    "technical": [],
+    "tools": [],
+    "softSkills": []
+  },
+  "certifications": [
+    {
+      "name": "Google Data Analytics Professional Certificate",
+      "issuer": "",
+      "date": "2026"
+    },
+    {
+      "name": "Machine Learning Specialization",
+      "issuer": "Stanford and DeepLearning.AI",
+      "date": "2026"
+    },
+    {
+      "name": "SQL (Intermediate), Python (Basic), Gold badges in both",
+      "issuer": "HackerRank",
+      "date": ""
+    },
+    {
+      "name": "Python 101 for Data Science",
+      "issuer": "IBM",
+      "date": "2025"
+    },
+    {
+      "name": "Google Prompting Essentials",
+      "issuer": "",
+      "date": "2026"
+    },
+    {
+      "name": "ML Models",
+      "issuer": "Microsoft Learn",
+      "date": "2026"
+    },
+    {
+      "name": "Open Mainframe Day 2025",
+      "issuer": "",
+      "date": ""
+    },
+    {
+      "name": "intro to Packet Tracer",
+      "issuer": "Cisco",
+      "date": ""
+    }
+  ],
+  "achievements": [
+    {
+      "text": "State Innovation Hackathon 2026: team lead (5 members); TideMap selected through the institute round for national evaluation."
+    },
+    {
+      "text": "Published StudyNest on the Microsoft Store (Sep 2026) | Kaggle: WellLog (RMSE 141.37), GridPuzzle (31 of 400)"
+    },
+    {
+      "text": "Presented PotholeNet at CIHER Research Day 2026 and a state robotics meet; ran a LaTeX research-writing workshop for juniors."
+    }
+  ],
+  "publications": [],
+  "volunteering": [],
+  "leadership": [],
+  "hackathons": [],
+  "openSource": [],
+  "coursework": [],
+  "customSections": [],
+  "sectionOrder": [
+    "summary",
+    "education",
+    "experience",
+    "projects",
+    "research",
+    "skills",
+    "certifications",
+    "achievements"
+  ]
+}
