@@ -134,8 +134,8 @@ export function findHeadings(lines: Line[]): HeadingCandidate[] {
 }
 
 /** Splits lines into the header block (before the first heading) and sections. */
-export function splitSections(lines: Line[]): { header: Line[]; sections: Section[] } {
-  const heads = findHeadings(lines);
+export function splitSections(lines: Line[], kinds: Record<number, SectionKind> = {}): { header: Line[]; sections: Section[] } {
+  const heads = findHeadings(lines).map((h) => (kinds[h.index] ? { ...h, kind: kinds[h.index] } : h));
   if (!heads.length) return { header: lines, sections: [] };
   const header = lines.slice(0, heads[0].index);
   const sections: Section[] = heads.map((h, k) => ({

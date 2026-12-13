@@ -1,4 +1,4 @@
-import { DATE_RANGE_RE, type FormattingSignals, type ResumeDocument } from '@resumeforge/shared';
+import { allSkills, DATE_RANGE_RE, type FormattingSignals, type ResumeDocument } from '@resumeforge/shared';
 
 /**
  * Scores how trustworthy a parse is, so the app can tell the user what to check and —
@@ -27,7 +27,7 @@ export function assessParse(doc: ResumeDocument, signals: FormattingSignals, war
   const datesInHeaders = entries.filter((e) => /\b(19|20)\d{2}\b/.test(`${e.role} ${e.company}`)).length;
   if (datesInHeaders) hit(Math.min(10, datesInHeaders * 5), 'Dates mixed into job titles or company names');
   if (!doc.education.length) hit(8, 'Education not found');
-  if (doc.skills.technical.length + doc.skills.tools.length + doc.skills.softSkills.length === 0) hit(8, 'Skills not found');
+  if (allSkills(doc).length === 0) hit(8, 'Skills not found');
   const unmapped = warnings.filter((w) => /could not be mapped/.test(w)).length;
   if (unmapped) hit(Math.min(10, unmapped * 5), 'Some sections could not be recognised');
   if (signals.multiColumn) hit(5, 'Multi-column layout (reading order was reconstructed)');

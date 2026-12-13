@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import {
+  allSkills,
   CLOUD_PROVIDERS,
   emptyResume,
   appearsInSource,
@@ -19,6 +20,7 @@ import { logger } from '../lib/logger';
 import { extractDocx, extractTxt } from './docx';
 import { parseResumeText } from './heuristicParser';
 import { extractPdf } from './pdf';
+import { importResume, type ImportResult } from '../import';
 
 export type FileKind = 'pdf' | 'docx' | 'txt';
 
@@ -148,13 +150,26 @@ export async function parseUpload(buffer: Buffer, fileName: string, opts: { useA
     );
   }
 
+  // the layout-aware importer reads the file itself (positions, styles, columns); the
+  // older text-only parser is the fallback when it finds no sections at all
+  let imported: ImportResult | null = null;
+  try {
+    imported = await importResume(buffer, kind);
+    if (!imported.sectionKinds.length) imported = null;
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    logger.error('layout-aware import failed, using the text parser', { kind, err: String((err as Error)?.message ?? err) });
+  }
   let rules: ReturnType<typeof parseResumeText>;
   try {
-    rules = parseResumeText(text);
+    const text_ = parseResumeText(text);
+    rules = imported
+      ? { ...text_, document: imported.document, warnings: [...imported.notes, ...(imported.extracted.notes ?? [])] }
+      : text_;
   } catch (err) {
     // a reader bug must not lose the upload: hand over an empty draft for the user to fill in
     logger.error('rule-based parse failed', { err: String((err as Error)?.message ?? err) });
-    rules = { document: emptyResume(), headings: { standard: [], nonStandard: [] }, sectionsFound: {}, warnings: ['Your resume text was read, but its sections could not be separated automatically. Please fill in the fields below.'] };
+    rules = { document: imported?.document ?? emptyResume(), headings: { standard: [], nonStandard: [] }, sectionsFound: {}, warnings: imported ? [] : ['Your resume text was read, but its sections could not be separated automatically. Please fill in the fields below.'] };
   }
   signals.standardHeadings = rules.headings.standard;
   signals.nonStandardHeadings = rules.headings.nonStandard;
@@ -202,7 +217,7 @@ export async function parseUpload(buffer: Buffer, fileName: string, opts: { useA
     { key: 'education', label: 'Education', found: d.education.length > 0, count: d.education.length },
     { key: 'experience', label: 'Experience', found: d.experience.length > 0, count: d.experience.length },
     { key: 'internships', label: 'Internships', found: d.internships.length > 0, count: d.internships.length },
-    { key: 'skills', label: 'Skills', found: d.skills.technical.length + d.skills.tools.length + d.skills.softSkills.length > 0, count: d.skills.technical.length + d.skills.tools.length + d.skills.softSkills.length },
+    { key: 'skills', label: 'Skills', found: allSkills(d).length > 0, count: allSkills(d).length },
     { key: 'projects', label: 'Projects', found: d.projects.length > 0, count: d.projects.length },
     { key: 'certifications', label: 'Certifications', found: d.certifications.length > 0, count: d.certifications.length },
     { key: 'achievements', label: 'Achievements', found: d.achievements.length > 0, count: d.achievements.length },

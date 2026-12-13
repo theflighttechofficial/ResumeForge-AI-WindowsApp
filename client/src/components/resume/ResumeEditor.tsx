@@ -271,7 +271,7 @@ export function ResumeEditor({ doc, update, ctx }: { doc: ResumeDocument; update
             <Field label="Bullets"><BulletListEditor bullets={v.bullets} onChange={(b) => update((d) => { d.volunteering[i].bullets = b; })} versionId={vid} itemId={v.id} jobId={ctx.jobId} flush={ctx.flush} /></Field>
           </ItemCard>
         ))}
-        <Button type="button" variant="outline" size="sm" onClick={() => update((d) => { d.volunteering.push({ id: newId('vol'), organization: '', role: '', startDate: '', endDate: '', bullets: [''] }); })}><Plus /> Add volunteer role</Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => update((d) => { d.volunteering.push({ id: newId('vol'), organization: '', role: '', location: '', subtitle: '', startDate: '', endDate: '', bullets: [''] }); })}><Plus /> Add volunteer role</Button>
       </Section>
     ),
   };

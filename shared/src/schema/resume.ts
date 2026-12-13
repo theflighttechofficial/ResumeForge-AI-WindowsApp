@@ -90,6 +90,8 @@ export const VolunteeringSchema = z.object({
   id: id(),
   organization: str(160),
   role: str(160),
+  location: str(120),
+  subtitle: str(300),
   startDate: str(40),
   endDate: str(40),
   bullets: z.array(z.string().max(600)).max(15).default([]),

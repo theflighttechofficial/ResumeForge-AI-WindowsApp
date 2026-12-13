@@ -18,8 +18,7 @@ describe('import golden file', () => {
     await setupTestCore();
   });
 
-  // Phase 1: reproduces the import bugs. The current pipeline does not match the golden file.
-  it.fails('golden-resume.pdf matches golden-resume.expected.json with AI off', async () => {
+  it('golden-resume.pdf matches golden-resume.expected.json with AI off', async () => {
     const r = await parseUpload(readFileSync(path.join(dir, 'golden-resume.pdf')), 'golden-resume.pdf', { useAI: false });
     const diffs = diffAgainst(goldenView(r.document), expected);
     expect(diffs).toEqual([]);

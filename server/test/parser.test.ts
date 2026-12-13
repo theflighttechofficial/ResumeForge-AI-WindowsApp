@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import PDFDocument from 'pdfkit';
 import { Document, Packer, Paragraph, Table, TableCell, TableRow, TextRun } from 'docx';
-import { DEMO_RESUME, ResumeDocumentSchema } from '@resumeforge/shared';
+import { allSkills, DEMO_RESUME, ResumeDocumentSchema } from '@resumeforge/shared';
 import { parseUpload, detectFileType } from '../src/parsing';
 import { renderResumePdf } from '../src/services/export/pdf';
 import { renderResumeDocx } from '../src/services/export/docx';
@@ -38,7 +38,7 @@ describe('PDF → structured resume', () => {
       expect(parsed.document.experience.length).toBe(2);
       expect(parsed.document.experience[0].bullets.length).toBe(5);
       expect(parsed.document.education.length).toBe(1);
-      expect(parsed.document.skills.technical).toEqual(expect.arrayContaining(['Python', 'React']));
+      expect(allSkills(parsed.document)).toEqual(expect.arrayContaining(['Python', 'React']));
       expect(parsed.signals.multiColumn).toBe(false);
       expect(parsed.signals.images).toBe(0);
     }
@@ -98,7 +98,7 @@ describe('TXT', () => {
     const txt = 'Jane Roe\njane@example.com | +1 555 123 4567\n\nEXPERIENCE\nData Analyst | Foo Inc | Jan 2022 - Present\n• Built SQL reports for 12 teams.\n\nSKILLS\nSQL, Python, Tableau\n';
     const parsed = await parseUpload(Buffer.from(txt), 'resume.txt', { useAI: false });
     expect(parsed.document.experience[0].company).toBe('Foo Inc');
-    expect(parsed.document.skills.technical).toContain('SQL');
+    expect(allSkills(parsed.document)).toContain('SQL');
   });
 });
 

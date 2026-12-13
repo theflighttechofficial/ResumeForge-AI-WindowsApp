@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { DEFAULT_AI_SETTINGS, type AISettings } from '@resumeforge/shared';
+import { allSkills, DEFAULT_AI_SETTINGS, type AISettings } from '@resumeforge/shared';
 import { ai, chooseModel, PRIMARY_COOLDOWN_MS } from '../src/ai/aiService';
 import type { CommandRunner, HardwareInfo } from '../src/ai/hardware';
 import { isIntegrated, parseWindowsGpuJson } from '../src/ai/hardware';
@@ -287,7 +287,7 @@ describe('prompt handling', () => {
     expect(looksLikePromptInjection(text)).toBe(true);
     const parsed = await parseUpload(Buffer.from(text), 'resume.txt', { useAI: false });
     expect(parsed.warnings.join(' ')).toMatch(/instructions/i);
-    expect(parsed.document.skills.technical).toEqual(expect.arrayContaining(['Python', 'SQL']));
+    expect(allSkills(parsed.document)).toEqual(expect.arrayContaining(['Python', 'SQL']));
   });
 
   it('condenses long job descriptions, dropping boilerplate first', () => {

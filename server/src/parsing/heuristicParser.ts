@@ -632,7 +632,7 @@ export function parseResumeText(input: string): HeuristicParseResult {
         break;
       }
       case 'volunteering': {
-        const items = parseExperience(sec.lines).map((e) => ({ id: newId('vol'), organization: e.company, role: e.role, startDate: e.startDate, endDate: e.endDate, bullets: e.bullets }));
+        const items = parseExperience(sec.lines).map((e) => ({ id: newId('vol'), organization: e.company, role: e.role, location: e.location, subtitle: '', startDate: e.startDate, endDate: e.endDate, bullets: e.bullets }));
         doc.volunteering.push(...items);
         found.volunteering = (found.volunteering ?? 0) + items.length;
         break;

@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { ResumeDocument } from '@resumeforge/shared';
+import { allSkills, type ResumeDocument } from '@resumeforge/shared';
 import { parseUpload } from '../src/parsing';
 import { setupTestCore } from './helpers';
 
@@ -101,7 +101,7 @@ function check(d: ResumeDocument, c: Case): string[] {
     if (rl && !['Python', 'FastAPI', 'React'].every((t) => rl.technologies.includes(t))) errs.push(`ResumeLens tech: ${JSON.stringify(rl.technologies)}`);
   }
 
-  const skills = [...d.skills.technical, ...d.skills.tools, ...d.skills.softSkills];
+  const skills = allSkills(d);
   const missing = SKILLS.filter((s) => !skills.includes(s));
   if (missing.length) errs.push(`skills missing: ${missing.join(', ')} (got ${JSON.stringify(skills)})`);
   const junk = skills.filter((s) => !SKILLS.includes(s));
